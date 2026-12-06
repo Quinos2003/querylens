@@ -64,7 +64,12 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool, embedDim int, embedModel s
 	if err := checkMeta(ctx, tx, "embed_model", embedModel); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	// Drop connections opened before the vector type existed so new ones register it.
+	pool.Reset()
+	return nil
 }
 
 func checkMeta(ctx context.Context, tx pgx.Tx, key, want string) error {
