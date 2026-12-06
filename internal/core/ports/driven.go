@@ -29,6 +29,7 @@ type DocIndex interface {
 	Hashes(ctx context.Context, source string) (map[int]string, error)
 	Upsert(ctx context.Context, chunks []domain.DocChunk, vectors [][]float32) error
 	DeleteFrom(ctx context.Context, source string, fromIndex int) (int, error)
+	DeleteSourcesExcept(ctx context.Context, keep []string) (int, error)
 	Search(ctx context.Context, vector []float32, limit int) ([]domain.ScoredChunk, error)
 	Count(ctx context.Context) (sources, chunks int, err error)
 }

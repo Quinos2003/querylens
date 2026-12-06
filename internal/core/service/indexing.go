@@ -117,6 +117,23 @@ func (x *Indexer) IngestDocs(ctx context.Context, docs []ports.Document) (ports.
 	return report, nil
 }
 
+func (x *Indexer) SyncDocs(ctx context.Context, docs []ports.Document) (ports.IndexReport, error) {
+	report, err := x.IngestDocs(ctx, docs)
+	if err != nil {
+		return report, err
+	}
+	keep := make([]string, len(docs))
+	for i, d := range docs {
+		keep[i] = d.Source
+	}
+	n, err := x.docs.DeleteSourcesExcept(ctx, keep)
+	if err != nil {
+		return report, fmt.Errorf("prune removed documents: %w", err)
+	}
+	report.Deleted += n
+	return report, nil
+}
+
 func (x *Indexer) Stats(ctx context.Context) (ports.Stats, error) {
 	s := ports.Stats{EmbedModel: x.embedder.Model(), EmbedDim: x.embedder.Dim()}
 	var err error

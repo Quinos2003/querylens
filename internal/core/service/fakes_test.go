@@ -166,6 +166,22 @@ func (f *fakeDocIndex) DeleteFrom(_ context.Context, source string, from int) (i
 	return n, nil
 }
 
+func (f *fakeDocIndex) DeleteSourcesExcept(_ context.Context, keep []string) (int, error) {
+	k := map[string]bool{}
+	for _, s := range keep {
+		k[s] = true
+	}
+	n := 0
+	for s, cs := range f.chunks {
+		if !k[s] {
+			n += len(cs)
+			delete(f.chunks, s)
+			delete(f.vectors, s)
+		}
+	}
+	return n, nil
+}
+
 func (f *fakeDocIndex) Search(_ context.Context, v []float32, limit int) ([]domain.ScoredChunk, error) {
 	var out []domain.ScoredChunk
 	for s, cs := range f.chunks {
