@@ -28,6 +28,7 @@ The interesting engineering is in the last part. Generating SQL is easy. Running
 - [Connecting an MCP client](#connecting-an-mcp-client)
 - [Sample dataset](#sample-dataset)
 - [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
 - [Roadmap](#roadmap)
 
 ---
@@ -552,6 +553,24 @@ Coverage that matters most:
 - **postgres** (integration): the read-only role cannot write even when the guard is bypassed, row cap, statement timeout, introspection hides ungranted tables, index round trips, migration refuses a dimension change
 - **end to end** (integration): real wiring over an in-memory MCP session against the seeded data with the offline embedder
 - **generator**: prompt rendering and an httptest fake of the Messages API; there is no live-API eval yet (see roadmap)
+
+---
+
+## Troubleshooting
+
+**`ollama pull` fails with `x509: certificate signed by unknown authority`.** A TLS-intercepting proxy (Zscaler, Netskope and similar corporate setups) re-signs HTTPS with its own CA. Your Mac trusts that CA; the Ollama container does not. Copy the host's trusted CAs into the container and restart it (macOS):
+
+```bash
+security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain >  /tmp/ca.pem
+security find-certificate -a -p /Library/Keychains/System.keychain                     >> /tmp/ca.pem
+C=$(docker compose -f deploy/docker-compose.yml ps -q ollama)
+docker cp /tmp/ca.pem "$C":/etc/ssl/certs/ca-certificates.crt
+docker restart "$C"
+```
+
+Then re-run `make up-ollama` / `make pull-llm`. The fix lives in the container's filesystem, so it survives restarts but not `docker compose down`; repeat it after recreating the container.
+
+**`generate_sql` is slow or times out with Ollama.** The first call loads the model into memory; a 7B model on CPU can take a minute or more. The generator waits up to 3 minutes per call. A smaller model (`qwen2.5-coder:3b`) is faster and less accurate.
 
 ---
 
