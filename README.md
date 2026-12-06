@@ -156,7 +156,7 @@ sequenceDiagram
     participant U as MCP client
     participant Q as querylens
     participant P as pgvector
-    participant L as Claude
+    participant L as LLM
     participant D as Postgres (read-only)
 
     U->>Q: search_tables("failed payments by merchant")
