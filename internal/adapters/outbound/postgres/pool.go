@@ -15,7 +15,12 @@ func OpenMeta(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse meta dsn: %w", err)
 	}
+	// The vector extension may not exist until the first migration; Migrate resets the pool afterwards.
 	cfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+		var ok bool
+		if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'vector')`).Scan(&ok); err != nil || !ok {
+			return err
+		}
 		return pgxvec.RegisterTypes(ctx, conn)
 	}
 	return connect(ctx, cfg)
