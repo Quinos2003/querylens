@@ -258,3 +258,14 @@ func TestZeroMaxRowsSkipsLimit(t *testing.T) {
 		t.Fatalf("unexpected LIMIT in %q", v.SQL)
 	}
 }
+
+func TestAllowsTable(t *testing.T) {
+	g := newTestGuard()
+	for q, want := range map[string]bool{
+		"public.users": true, "sales.anything": true, "public.payroll": false, "salesx.orders": false, "users": false,
+	} {
+		if got := g.AllowsTable(q); got != want {
+			t.Errorf("AllowsTable(%q) = %v, want %v", q, got, want)
+		}
+	}
+}

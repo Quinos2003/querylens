@@ -1,0 +1,190 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/Quinos2003/querylens/internal/core/domain"
+)
+
+type sqlFixture struct {
+	svc   *SQL
+	plan  *fakePlanner
+	exec  *fakeExecutor
+	audit *fakeAudit
+}
+
+func newSQLFixture(t *testing.T, gen *fakeGenerator) sqlFixture {
+	t.Helper()
+	f := newRetrievalFixture(t)
+	plan := &fakePlanner{cost: 10}
+	exec := &fakeExecutor{}
+	audit := &fakeAudit{}
+	svc := NewSQL(SQLConfig{MaxRows: 100, MaxCost: 1000}, &fakeGuard{}, plan, exec, nil, f.r, audit, nil)
+	if gen != nil {
+		svc.generator = gen
+	}
+	return sqlFixture{svc: svc, plan: plan, exec: exec, audit: audit}
+}
+
+func lastAudit(t *testing.T, a *fakeAudit) domain.AuditRecord {
+	t.Helper()
+	if len(a.records) == 0 {
+		t.Fatal("no audit record written")
+	}
+	return a.records[len(a.records)-1]
+}
+
+func TestRunQueryHappyPath(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	res, err := f.svc.RunQuery(context.Background(), "SELECT 1", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.RowCount != 1 || f.exec.seen[0] != "SELECT 1 LIMIT 100" || f.exec.maxRows[0] != 100 {
+		t.Fatalf("executed %v with %v", f.exec.seen, f.exec.maxRows)
+	}
+	if f.plan.seen[0] != "SELECT 1 LIMIT 100" {
+		t.Fatalf("planner must see the validated SQL, saw %v", f.plan.seen)
+	}
+	a := lastAudit(t, f.audit)
+	if a.Tool != "run_query" || a.Status != domain.AuditOK || *a.RowCount != 1 || *a.EstCost != 10 {
+		t.Fatalf("audit = %+v", a)
+	}
+}
+
+func TestRunQueryClampsRequestedRows(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	f.svc.RunQuery(context.Background(), "SELECT 1", 5000)
+	f.svc.RunQuery(context.Background(), "SELECT 1", 7)
+	if f.exec.maxRows[0] != 100 || f.exec.maxRows[1] != 7 {
+		t.Fatalf("maxRows = %v", f.exec.maxRows)
+	}
+}
+
+func TestRunQueryRejectsBeforeTouchingDatabase(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	_, err := f.svc.RunQuery(context.Background(), "DELETE FROM users", 10)
+	if r, ok := domain.AsReject(err); !ok || r.Code != domain.RejectStatementType {
+		t.Fatalf("err = %v", err)
+	}
+	if len(f.plan.seen) != 0 || len(f.exec.seen) != 0 {
+		t.Fatal("rejected SQL reached the database")
+	}
+	if a := lastAudit(t, f.audit); a.Status != domain.AuditRejected || a.SQL != "DELETE FROM users" {
+		t.Fatalf("audit = %+v", a)
+	}
+}
+
+func TestRunQueryCostGate(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	f.plan.cost = 5000
+	_, err := f.svc.RunQuery(context.Background(), "SELECT 1", 10)
+	if rej, ok := domain.AsReject(err); !ok || rej.Code != domain.RejectCost {
+		t.Fatalf("err = %v", err)
+	}
+	if len(f.exec.seen) != 0 {
+		t.Fatal("over-budget query was executed")
+	}
+	if a := lastAudit(t, f.audit); a.Status != domain.AuditRejected || *a.EstCost != 5000 {
+		t.Fatalf("audit = %+v", a)
+	}
+}
+
+func TestRunQueryExecutionError(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	f.exec.err = errors.New("canceling statement due to statement timeout")
+	if _, err := f.svc.RunQuery(context.Background(), "SELECT 1", 10); err == nil {
+		t.Fatal("expected error")
+	}
+	if a := lastAudit(t, f.audit); a.Status != domain.AuditError || !strings.Contains(a.RejectReason, "timeout") {
+		t.Fatalf("audit = %+v", a)
+	}
+}
+
+func TestExplainWarnsInsteadOfRejecting(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	f.plan.cost = 5000
+	res, err := f.svc.ExplainQuery(context.Background(), "SELECT 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Plan.TotalCost != 5000 || len(res.Query.Warnings) != 1 || !strings.Contains(res.Query.Warnings[0], "run_query will reject") {
+		t.Fatalf("res = %+v", res)
+	}
+	if len(f.exec.seen) != 0 {
+		t.Fatal("explain executed the query")
+	}
+}
+
+func TestGenerateSQLWithoutGeneratorIsNotConfigured(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	if _, err := f.svc.GenerateSQL(context.Background(), "failed payments", nil); !errors.Is(err, domain.ErrNotConfigured) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestGenerateSQLGroundsPromptInRetrievedSchema(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT count(*) FROM transactions"}}
+	f := newSQLFixture(t, gen)
+	res, err := f.svc.GenerateSQL(context.Background(), "payment failure by merchant", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Validated == nil || res.Rejection != nil || res.Validated.SQL != "SELECT count(*) FROM transactions LIMIT 100" {
+		t.Fatalf("res = %+v", res)
+	}
+	got := map[string]bool{}
+	for _, tb := range gen.requests[0].Tables {
+		got[tb.Name] = true
+	}
+	if !got["transactions"] || !got["merchants"] || got["payroll"] {
+		t.Fatalf("prompt tables = %v", got)
+	}
+	if len(f.exec.seen) != 0 {
+		t.Fatal("generate_sql must not execute")
+	}
+}
+
+func TestGenerateSQLFeedsRejectionBack(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT * FROM payroll", "SELECT 1"}}
+	f := newSQLFixture(t, gen)
+	res, err := f.svc.GenerateSQL(context.Background(), "payment", []string{"transactions"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gen.requests) != 2 || !strings.Contains(gen.requests[1].Feedback, "public.payroll is not in the allowlist") {
+		t.Fatalf("feedback not passed: %+v", gen.requests)
+	}
+	if res.Validated == nil || res.Rejection != nil {
+		t.Fatalf("second attempt should pass: %+v", res)
+	}
+}
+
+func TestGenerateSQLReturnsFinalRejection(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"DELETE FROM x"}}
+	f := newSQLFixture(t, gen)
+	res, err := f.svc.GenerateSQL(context.Background(), "payment", []string{"transactions"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Validated != nil || res.Rejection == nil || res.Rejection.Code != domain.RejectStatementType || len(gen.requests) != 2 {
+		t.Fatalf("res = %+v, attempts = %d", res, len(gen.requests))
+	}
+}
+
+func TestGenerateSQLUnknownTables(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT 1"}}
+	f := newSQLFixture(t, gen)
+	if _, err := f.svc.GenerateSQL(context.Background(), "x", []string{"payroll"}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("err = %v", err)
+	}
+	if _, err := f.svc.GenerateSQL(context.Background(), "zzz unrelated", nil); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("err = %v", err)
+	}
+	if len(gen.requests) != 0 {
+		t.Fatal("generator called without schema context")
+	}
+}

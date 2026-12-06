@@ -52,6 +52,8 @@ type SQLGenerator interface {
 type QueryGuard interface {
 	// Validate parses and checks sql against policy, adding or clamping LIMIT to maxRows.
 	Validate(sql string, maxRows int) (domain.ValidatedQuery, error)
+	// AllowsTable reports whether a schema-qualified table is in the allowlist.
+	AllowsTable(qualified string) bool
 }
 
 type QueryPlanner interface {
