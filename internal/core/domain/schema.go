@@ -127,3 +127,14 @@ type SchemaHit struct {
 	Entry SchemaEntry
 	Score float64
 }
+
+type SchemaEntryKey struct {
+	Kind   string
+	Schema string
+	Table  string
+	Column string
+}
+
+func (e SchemaEntry) Key() SchemaEntryKey {
+	return SchemaEntryKey{Kind: e.Kind, Schema: e.Schema, Table: e.Table, Column: e.Column}
+}
