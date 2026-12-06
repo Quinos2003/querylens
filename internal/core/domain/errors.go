@@ -42,3 +42,17 @@ var (
 	ErrInvalidInput  = errors.New("invalid input")
 	ErrNotConfigured = errors.New("not configured")
 )
+
+// MalformedOutputError means the generator answered but its output could not be decoded into SQL.
+// The service feeds Reason back to the generator so it can retry in the expected format.
+type MalformedOutputError struct {
+	Reason string
+}
+
+func (e *MalformedOutputError) Error() string { return "malformed generator output: " + e.Reason }
+
+func AsMalformedOutput(err error) (*MalformedOutputError, bool) {
+	var m *MalformedOutputError
+	ok := errors.As(err, &m)
+	return m, ok
+}
