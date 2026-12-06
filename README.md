@@ -438,7 +438,7 @@ With `QUERYLENS_LLM_PROVIDER=none`, or `anthropic` without `ANTHROPIC_API_KEY`, 
 
 ## Quickstart
 
-Requirements: Go 1.25+, Docker, a C toolchain (for `pg_query_go`), an Anthropic API key for `generate_sql`, and an OpenAI key or Ollama for embeddings. The compose Postgres listens on port 5433 so it does not clash with a local Postgres on 5432 (`QUERYLENS_PG_PORT` to change it).
+Requirements: Go 1.25+, Docker and a C toolchain (for `pg_query_go`). No API key is needed: embeddings and SQL generation can both run on Ollama in Docker. OpenAI, Claude, Gemini and others are optional. The compose Postgres listens on port 5433 so it does not clash with a local Postgres on 5432 (`QUERYLENS_PG_PORT` to change it).
 
 ```bash
 git clone https://github.com/<you>/querylens.git
@@ -451,12 +451,18 @@ make index                      # embed schema + sync ./docs
 make run                        # MCP server on stdio; make run-http for streamable HTTP
 ```
 
-Fully local, no OpenAI:
+Fully free and local, no API keys (Ollama for both embeddings and SQL generation):
 
 ```bash
-make up-ollama                  # also starts ollama and pulls nomic-embed-text
-QUERYLENS_EMBED_PROVIDER=ollama QUERYLENS_EMBED_MODEL=nomic-embed-text QUERYLENS_EMBED_DIM=768 make migrate index run
+make up-ollama                  # postgres + ollama, pulls nomic-embed-text
+make pull-llm                   # pulls qwen2.5-coder:7b (~4.7 GB) for generate_sql
+# in .env:
+#   QUERYLENS_EMBED_PROVIDER=ollama  QUERYLENS_EMBED_MODEL=nomic-embed-text  QUERYLENS_EMBED_DIM=768
+#   QUERYLENS_LLM_PROVIDER=openai-compat  QUERYLENS_LLM_BASE_URL=http://localhost:11434/v1  QUERYLENS_LLM_MODEL=qwen2.5-coder:7b
+make migrate index run
 ```
+
+A 7B model on CPU takes tens of seconds per question and gets hard joins or date logic wrong more often than a hosted model; the guard still blocks anything unsafe. For better SQL at no cost, point `QUERYLENS_LLM_BASE_URL` at a free hosted tier (see [Configuration](#configuration)).
 
 No keys at all, to try the tools:
 
@@ -493,13 +499,19 @@ Claude Desktop (`claude_desktop_config.json`):
       "env": {
         "QUERYLENS_META_DSN": "postgres://querylens:querylens@localhost:5433/querylens?sslmode=disable",
         "QUERYLENS_DATA_DSN": "postgres://querylens_ro:querylens_ro@localhost:5433/querylens?sslmode=disable",
-        "ANTHROPIC_API_KEY": "sk-ant-...",
-        "OPENAI_API_KEY": "sk-..."
+        "QUERYLENS_EMBED_PROVIDER": "ollama",
+        "QUERYLENS_EMBED_MODEL": "nomic-embed-text",
+        "QUERYLENS_EMBED_DIM": "768",
+        "QUERYLENS_LLM_PROVIDER": "openai-compat",
+        "QUERYLENS_LLM_BASE_URL": "http://localhost:11434/v1",
+        "QUERYLENS_LLM_MODEL": "qwen2.5-coder:7b"
       }
     }
   }
 }
 ```
+
+This is the free local setup. For Claude instead, set `QUERYLENS_LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`; for a hosted OpenAI-compatible provider, set its base URL, `QUERYLENS_LLM_API_KEY` and model.
 
 Then ask: *"Which merchants had the highest payment failure rate last week, and what were the top failure codes?"*
 
