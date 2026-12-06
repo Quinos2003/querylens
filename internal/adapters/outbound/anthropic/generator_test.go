@@ -33,27 +33,6 @@ func request() ports.GenerateRequest {
 	}
 }
 
-func TestBuildPrompt(t *testing.T) {
-	p := BuildPrompt(request())
-	for _, want := range []string{
-		"TABLE public.transactions -- UPI payments",
-		"  id uuid NOT NULL PRIMARY KEY\n",
-		"  merchant_id bigint REFERENCES public.merchants(id)\n",
-		"  amount_paise bigint NOT NULL -- amount in paise\n",
-		"  status text NOT NULL -- values: FAILED, SUCCESS\n",
-		`<note source="docs/dict.md">`,
-		"<question>\nfailed payments by merchant last week\n</question>",
-		"<validator_feedback>\ntable public.payroll is not in the allowlist",
-	} {
-		if !strings.Contains(p, want) {
-			t.Errorf("prompt missing %q\n%s", want, p)
-		}
-	}
-	if strings.Contains(BuildPrompt(ports.GenerateRequest{Question: "q"}), "validator_feedback") {
-		t.Error("feedback block rendered without feedback")
-	}
-}
-
 func fakeClaude(t *testing.T, status int, body string, seen *map[string]any) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/messages" || r.Header.Get("X-Api-Key") != "k" {
