@@ -74,6 +74,10 @@ func (g *Guard) Validate(sql string, maxRows int) (domain.ValidatedQuery, error)
 	return domain.ValidatedQuery{Original: sql, SQL: out, Tables: tables, Warnings: warnings}, nil
 }
 
+func (g *Guard) AllowsTable(qualified string) bool {
+	return g.allowed(qualified)
+}
+
 func (g *Guard) allowed(qualified string) bool {
 	for _, a := range g.allow {
 		if a == qualified {
