@@ -282,6 +282,9 @@ func TestSchemaAndDocIndexRoundTrip(t *testing.T) {
 	if h, _ := di.Hashes(ctx, "a.md"); len(h) != 1 || h[0] != "c0" {
 		t.Fatalf("hashes = %v", h)
 	}
+	if n, _ := di.DeleteSourcesExcept(ctx, []string{"b.md"}); n != 1 {
+		t.Fatalf("pruned %d chunks", n)
+	}
 }
 
 func TestAuditRecord(t *testing.T) {

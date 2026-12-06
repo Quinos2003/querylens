@@ -66,6 +66,14 @@ func (d *DocIndex) DeleteFrom(ctx context.Context, source string, fromIndex int)
 	return int(tag.RowsAffected()), nil
 }
 
+func (d *DocIndex) DeleteSourcesExcept(ctx context.Context, keep []string) (int, error) {
+	tag, err := d.pool.Exec(ctx, `DELETE FROM querylens.doc_chunks WHERE NOT (source = ANY ($1::text[]))`, keep)
+	if err != nil {
+		return 0, err
+	}
+	return int(tag.RowsAffected()), nil
+}
+
 func (d *DocIndex) Search(ctx context.Context, vector []float32, limit int) ([]domain.ScoredChunk, error) {
 	rows, err := d.pool.Query(ctx, `
 SELECT source, chunk_index, content, token_count, coalesce(metadata->>'heading', ''), content_hash, 1 - (embedding <=> $1)
