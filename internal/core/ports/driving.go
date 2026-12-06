@@ -1,0 +1,59 @@
+package ports
+
+import (
+	"context"
+
+	"github.com/Quinos2003/querylens/internal/core/domain"
+)
+
+type RetrievalService interface {
+	SearchTables(ctx context.Context, query string, limit int) ([]domain.ScoredTable, error)
+	GetSchema(ctx context.Context, tables []string) ([]domain.Table, error)
+	SearchDocs(ctx context.Context, query string, limit int) ([]domain.ScoredChunk, error)
+}
+
+type SQLService interface {
+	GenerateSQL(ctx context.Context, question string, tables []string) (GenerateResult, error)
+	ValidateSQL(ctx context.Context, sql string) (domain.ValidatedQuery, error)
+	ExplainQuery(ctx context.Context, sql string) (ExplainResult, error)
+	RunQuery(ctx context.Context, sql string, maxRows int) (domain.QueryResult, error)
+}
+
+type GenerateResult struct {
+	Generated domain.GeneratedSQL
+	Validated *domain.ValidatedQuery
+	// Rejection is set when the final attempt still failed the guard.
+	Rejection *domain.RejectError
+}
+
+type ExplainResult struct {
+	Query domain.ValidatedQuery
+	Plan  domain.Plan
+}
+
+type Document struct {
+	Source  string
+	Content string
+}
+
+type IndexService interface {
+	IndexSchema(ctx context.Context) (IndexReport, error)
+	IngestDocs(ctx context.Context, docs []Document) (IndexReport, error)
+	Stats(ctx context.Context) (Stats, error)
+}
+
+type IndexReport struct {
+	Total     int
+	Embedded  int
+	Unchanged int
+	Deleted   int
+}
+
+type Stats struct {
+	EmbedModel string
+	EmbedDim   int
+	Tables     int
+	Columns    int
+	Sources    int
+	Chunks     int
+}
