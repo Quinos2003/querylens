@@ -45,7 +45,7 @@ func Load() (Config, error) {
 		LLMModel:      getenv("QUERYLENS_LLM_MODEL", "claude-sonnet-5"),
 		DocsDir:       getenv("QUERYLENS_DOCS_DIR", "./docs"),
 		Transport:     getenv("QUERYLENS_TRANSPORT", "stdio"),
-		HTTPAddr:      getenv("QUERYLENS_HTTP_ADDR", ":8080"),
+		HTTPAddr:      getenv("QUERYLENS_HTTP_ADDR", "127.0.0.1:8080"),
 	}
 	var errs []error
 	var err error
