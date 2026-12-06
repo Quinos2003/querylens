@@ -1,12 +1,24 @@
 package config
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
 )
 
+// clearEnv blanks every querylens setting so a developer's exported .env cannot leak into tests.
+func clearEnv(t *testing.T) {
+	t.Helper()
+	for _, kv := range os.Environ() {
+		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "QUERYLENS_") {
+			t.Setenv(k, "")
+		}
+	}
+}
+
 func TestLoadDefaults(t *testing.T) {
+	clearEnv(t)
 	t.Setenv("QUERYLENS_META_DSN", "postgres://meta")
 	t.Setenv("QUERYLENS_DATA_DSN", "postgres://data")
 	c, err := Load()
@@ -25,6 +37,7 @@ func TestLoadDefaults(t *testing.T) {
 }
 
 func TestLLMModelDefaultFollowsProvider(t *testing.T) {
+	clearEnv(t)
 	t.Setenv("QUERYLENS_META_DSN", "x")
 	t.Setenv("QUERYLENS_DATA_DSN", "x")
 	t.Setenv("QUERYLENS_LLM_PROVIDER", "anthropic")
