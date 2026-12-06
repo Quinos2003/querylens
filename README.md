@@ -218,7 +218,7 @@ CREATE TABLE querylens.schema_embeddings (
     kind          text        NOT NULL CHECK (kind IN ('table', 'column')),
     schema_name   text        NOT NULL,
     table_name    text        NOT NULL,
-    column_name   text,                       -- NULL for kind = 'table'
+    column_name   text        NOT NULL DEFAULT '',  -- '' for kind = 'table', so the unique key works
     description   text        NOT NULL,       -- text that was embedded
     embedding     vector(1536) NOT NULL,      -- dimension set by EMBED_DIM at migration time
     content_hash  text        NOT NULL,       -- skip re-embedding unchanged entries
@@ -256,27 +256,33 @@ CREATE TABLE querylens.query_audit (
     duration_ms    int,
     created_at     timestamptz NOT NULL DEFAULT now()
 );
+
+-- Pins the embedding model and dimension the index was built with.
+CREATE TABLE querylens.meta (key text PRIMARY KEY, value text NOT NULL);
 ```
+
+Migrations are embedded in the binary and applied on every start (idempotent, under an advisory lock). If `QUERYLENS_EMBED_MODEL` or `QUERYLENS_EMBED_DIM` differ from what `querylens.meta` recorded, startup fails rather than mixing vectors from different models.
 
 What gets embedded for a table is not just its name. The indexer builds a description like:
 
 ```
-Table public.transactions: UPI payment transactions, one row per payment attempt.
-Columns: id (uuid, PK), payer_vpa (text), payee_vpa (text), merchant_id (uuid, FK merchants.id),
-amount_paise (bigint), status (text: SUCCESS | FAILED | PENDING), failure_code (text, FK failure_codes.code),
-created_at (timestamptz).
-Related: merchants, failure_codes.
+Table public.transactions: UPI payment transactions, one row per payment attempt. P2P pays another user, P2M pays a merchant.
+Columns: id (uuid, PK), payer_id (bigint, FK users.id), merchant_id (bigint, FK merchants.id),
+amount_paise (bigint), status (text: FAILED | PENDING | SUCCESS), failure_code (text, FK failure_codes.code), ...
+Related: users, merchants, failure_codes.
 ```
 
 Table and column comments (`COMMENT ON ...`) are included when present. Better comments give better retrieval, which is the cheapest quality lever you have.
 
-`content_hash` makes re-indexing incremental: unchanged descriptions are not re-embedded.
+Each column is also embedded on its own, with its comment and its table's comment. Sample values come from `pg_stats` for low-cardinality columns, so introspection never scans data.
+
+`content_hash` (which includes the embedding model) makes re-indexing incremental: unchanged descriptions are not re-embedded, and entries for dropped or newly disallowed tables are deleted.
 
 ---
 
 ## The SQL safety model
 
-Every SQL string from `generate_sql`, `validate_sql`, `explain_query` and `run_query` passes through `sqlguard` in this order. Any failure rejects the query with a structured reason.
+Every SQL string from `generate_sql`, `validate_sql`, `explain_query` and `run_query` passes through the guard (`adapters/outbound/pgquery`) in this order. Any failure rejects the query with a structured reason.
 
 | # | Check | How |
 |---|---|---|
@@ -285,15 +291,18 @@ Every SQL string from `generate_sql`, `validate_sql`, `explain_query` and `run_q
 | 3 | Statement is `SELECT` | Walk the AST; reject DML, DDL, `COPY`, `SET`, `CALL`, `DO`, transaction control |
 | 4 | No data-modifying CTEs | Reject `WITH x AS (DELETE ... RETURNING *) SELECT ...` |
 | 5 | No locking clauses | Reject `FOR UPDATE` / `FOR SHARE` |
-| 6 | Tables in allowlist | Every `RangeVar` must match `QUERYLENS_ALLOWED_TABLES` (supports `schema.*`) |
-| 7 | No blocked functions | Deny `pg_sleep`, `pg_read_file`, `dblink*`, `lo_*`, `pg_terminate_backend`, `set_config`, etc. |
-| 8 | Bounded result | Add `LIMIT max_rows` if absent; clamp an existing larger `LIMIT` |
-| 9 | Cost gate | `EXPLAIN (FORMAT JSON)`; reject if `Total Cost > QUERYLENS_MAX_COST` |
+| 6 | Tables in allowlist | Every `RangeVar` must match `QUERYLENS_ALLOWED_TABLES` (supports `schema.*`). CTE names are scoped like Postgres scopes them, so a CTE cannot be used to smuggle in a real table of the same name. Unqualified `pg_*` names resolve to `pg_catalog`, because Postgres searches it first. Cross-database names are rejected. |
+| 7 | No blocked functions | Deny `pg_sleep`, `pg_read_file`, `dblink*`, `lo_*`, `pg_terminate_backend`, `set_config`, `*_to_xml` (runs arbitrary SQL), sequence functions, etc. |
+| 8 | Bounded result | Add `LIMIT max_rows` if absent; replace a larger, non-constant, `ALL` or `WITH TIES` limit |
+| 9 | Cost gate | `EXPLAIN (FORMAT JSON)` on the rewritten SQL; reject if `Total Cost > QUERYLENS_MAX_COST` |
+
+The cost gate sees the query after the LIMIT rewrite, so a large join Postgres can stop after `max_rows` rows passes, while an aggregate that must read everything does not. That is the intended behaviour: it estimates the work that will actually run.
 
 Then execution:
 
 - Runs on `QUERYLENS_DATA_DSN`, a role with only `SELECT` grants
-- Inside `BEGIN READ ONLY` with `SET LOCAL statement_timeout` and `SET LOCAL idle_in_transaction_session_timeout`
+- Inside `BEGIN READ ONLY` with `SET LOCAL statement_timeout`, `idle_in_transaction_session_timeout` and an explicit `search_path`
+- Sent over the extended protocol, which refuses multi-statement strings: a third check against stacking
 - Rows streamed and hard-capped at `max_rows` server-side, even if the LIMIT rewrite was somehow bypassed
 - Always rolled back, never committed
 
@@ -309,7 +318,7 @@ The validator is the first line, the role and read-only transaction are the seco
 2. **Describe** each table and column as natural-language text (format above).
 3. **Chunk** documents from `QUERYLENS_DOCS_DIR`: split on Markdown headings first, then by token count (~400 tokens, ~60 overlap) so a chunk never cuts a section mid-thought without overlap.
 4. **Embed** descriptions and chunks in batches. Skip anything whose `content_hash` is unchanged.
-5. **Upsert** into `schema_embeddings` and `doc_chunks`.
+5. **Upsert** into `schema_embeddings` and `doc_chunks`, and delete entries for tables and documents that no longer exist.
 
 ### Retrieval (per request)
 
@@ -394,7 +403,7 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_MAX_COST` | `100000` | Reject queries whose `EXPLAIN` total cost exceeds this |
 | `QUERYLENS_STATEMENT_TIMEOUT` | `5s` | Per-query timeout |
 | `QUERYLENS_MIN_SCORE` | `0.25` | Minimum similarity for retrieval results |
-| `QUERYLENS_EMBED_PROVIDER` | `openai` | `openai` or `ollama` |
+| `QUERYLENS_EMBED_PROVIDER` | `openai` | `openai`, `ollama`, or `fake` (deterministic, offline; for tests and trying things out) |
 | `QUERYLENS_EMBED_MODEL` | `text-embedding-3-small` | Embedding model name |
 | `QUERYLENS_EMBED_DIM` | `1536` | Must match the model (768 for `nomic-embed-text`) |
 | `OPENAI_API_KEY` | | Needed when provider is `openai` |
@@ -403,15 +412,17 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_LLM_MODEL` | `claude-sonnet-5` | Model used for SQL generation |
 | `QUERYLENS_DOCS_DIR` | `./docs` | Documents to ingest |
 | `QUERYLENS_TRANSPORT` | `stdio` | `stdio` or `http` |
-| `QUERYLENS_HTTP_ADDR` | `:8080` | Listen address for `http` transport |
+| `QUERYLENS_HTTP_ADDR` | `127.0.0.1:8080` | Listen address for `http` transport. The transport has no authentication, so it binds to loopback by default |
 
-`QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means re-running migrations and re-indexing.
+`QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means `DROP SCHEMA querylens CASCADE` and re-indexing; querylens refuses to start with a mismatched model or dimension.
+
+Without `ANTHROPIC_API_KEY` the server still starts; `generate_sql` returns a "not configured" error and the other six tools work.
 
 ---
 
 ## Quickstart
 
-Requirements: Go 1.24+, Docker, a C toolchain (for `pg_query_go`), an Anthropic API key, and either an OpenAI key or Ollama.
+Requirements: Go 1.25+, Docker, a C toolchain (for `pg_query_go`), an Anthropic API key for `generate_sql`, and an OpenAI key or Ollama for embeddings. The compose Postgres listens on port 5433 so it does not clash with a local Postgres on 5432 (`QUERYLENS_PG_PORT` to change it).
 
 ```bash
 git clone https://github.com/<you>/querylens.git
@@ -419,9 +430,9 @@ cd querylens
 cp .env.example .env            # fill in API keys
 
 make up                         # postgres + pgvector, seeded sample data, read-only role
-make migrate                    # create the querylens schema
-make index                      # embed schema + ingest ./docs
-make run                        # MCP server on stdio
+make migrate                    # create the querylens schema (the server also does this on start)
+make index                      # embed schema + sync ./docs
+make run                        # MCP server on stdio; make run-http for streamable HTTP
 ```
 
 Fully local, no OpenAI:
@@ -431,13 +442,19 @@ make up-ollama                  # also starts ollama and pulls nomic-embed-text
 QUERYLENS_EMBED_PROVIDER=ollama QUERYLENS_EMBED_MODEL=nomic-embed-text QUERYLENS_EMBED_DIM=768 make migrate index run
 ```
 
+No keys at all, to try the tools:
+
+```bash
+QUERYLENS_EMBED_PROVIDER=fake QUERYLENS_EMBED_MODEL=fake-hash QUERYLENS_EMBED_DIM=512 make index run
+```
+
 Indexer commands:
 
 ```bash
 querylens-index schema          # (re)embed tables and columns
-querylens-index docs ./docs     # ingest documents
+querylens-index docs ./docs     # sync documents; files removed from the directory are removed from the index
 querylens-index all             # both
-querylens-index stats           # counts, stale entries, embedding model in use
+querylens-index stats           # counts and the embedding model in use
 ```
 
 ---
@@ -458,8 +475,8 @@ Claude Desktop (`claude_desktop_config.json`):
     "querylens": {
       "command": "/path/to/bin/querylens",
       "env": {
-        "QUERYLENS_META_DSN": "postgres://querylens:querylens@localhost:5432/querylens",
-        "QUERYLENS_DATA_DSN": "postgres://querylens_ro:querylens_ro@localhost:5432/querylens",
+        "QUERYLENS_META_DSN": "postgres://querylens:querylens@localhost:5433/querylens?sslmode=disable",
+        "QUERYLENS_DATA_DSN": "postgres://querylens_ro:querylens_ro@localhost:5433/querylens?sslmode=disable",
         "ANTHROPIC_API_KEY": "sk-ant-...",
         "OPENAI_API_KEY": "sk-..."
       }
@@ -483,27 +500,30 @@ Then ask: *"Which merchants had the highest payment failure rate last week, and 
 | `transactions` | 200,000 | P2P and P2M, amount in paise, status, failure code, timestamps |
 | `failure_codes` | 40 | NPCI-style response codes with descriptions |
 | `mandates` | 8,000 | UPI AutoPay mandates: frequency, max amount, status |
-| `mandate_executions` | 40,000 | Execution attempts, retries, outcome |
+| `mandate_executions` | 32,000 | Debit attempts with retry chains (up to 4 per cycle), outcome |
 | `refunds` | 6,000 | Linked to transactions |
 
-All tables carry `COMMENT ON` descriptions, which feed straight into retrieval. Amounts are stored in paise (`bigint`) to avoid floating-point money. `docs/` contains a data dictionary and a few runbook-style notes for RAG.
+All tables carry `COMMENT ON` descriptions, which feed straight into retrieval. Amounts are stored in paise (`bigint`) to avoid floating-point money. Generation is deterministic (`setseed`, md5-derived ids) with timestamps relative to seeding time, and merchants whose id is divisible by 17 fail about a quarter of their payments, so failure-rate questions have a clear answer. `docs/` contains a data dictionary and two runbooks for RAG.
 
 ---
 
 ## Testing
 
 ```bash
-make test                # unit tests
-make test-integration    # spins up pgvector via testcontainers
+make test                # unit tests, no database or network needed
+make up && make test-integration   # integration tests against the compose database
 ```
+
+Integration tests need `QUERYLENS_META_DSN` (superuser, compose default) and `QUERYLENS_DATA_DSN` (`querylens_ro`) from `.env`. They create their own databases (`querylens_it`, `querylens_e2e`) and never touch the main `querylens` schema.
 
 Coverage that matters most:
 
-- **sqlguard**: a table-driven suite of hostile inputs: multi-statement, data-modifying CTEs, `pg_sleep`, `COPY`, comment tricks, casing and quoting tricks, schema-qualified bypasses, functions in `FROM`, `LIMIT` clamping
-- **chunk**: boundary behaviour, overlap, heading splits, empty and huge inputs
-- **retrieve**: deterministic fake embedder, FK expansion, column-to-table roll-up
-- **execute**: integration test proving the read-only role cannot write even if `sqlguard` is bypassed
-- **generate**: golden tests over a fixed question set with a stubbed LLM, plus an opt-in eval against the real API
+- **guard** (`pgquery`): 139 table-driven cases: stacking, data-modifying CTEs, every statement type, locking, CTE scoping bypasses, catalog access, quoting and casing tricks, subqueries in every clause, blocked functions anywhere in the tree, LIMIT rewrites that must re-validate and be idempotent
+- **services**: handwritten fakes for every port; incremental indexing and pruning, FK expansion and column roll-up, rejected SQL never reaching the planner or executor, cost gate, row clamping, audit statuses, generation feedback loop
+- **architecture**: `internal/core` may import only the stdlib and core packages
+- **postgres** (integration): the read-only role cannot write even when the guard is bypassed, row cap, statement timeout, introspection hides ungranted tables, index round trips, migration refuses a dimension change
+- **end to end** (integration): real wiring over an in-memory MCP session against the seeded data with the offline embedder
+- **generator**: prompt rendering and an httptest fake of the Messages API; there is no live-API eval yet (see roadmap)
 
 ---
 
@@ -515,7 +535,8 @@ Coverage that matters most:
 - [ ] Learned examples: store accepted question→SQL pairs and use them as few-shot context
 - [ ] Row-level redaction for columns tagged as PII
 - [ ] ClickHouse and Trino as additional data sources
-- [ ] Eval harness with an accuracy score over a labelled question set
+- [ ] Eval harness with an accuracy score over a labelled question set, run against the live API
+- [ ] Authentication for the streamable HTTP transport
 - [ ] OpenTelemetry traces and Prometheus metrics
 
 ---
