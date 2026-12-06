@@ -1,6 +1,7 @@
 SHELL := /bin/bash
 COMPOSE := docker compose -f deploy/docker-compose.yml
-ENV := set -a; [ -f .env ] && . ./.env; set +a;
+# Load .env without overriding variables already set in the environment, so VAR=x make target works.
+ENV := set -a; [ -f .env ] && eval "$$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$$/: "$${\1:=\2}"/')"; set +a;
 
 .PHONY: build up up-ollama down reset migrate index run run-http test test-integration vet
 
