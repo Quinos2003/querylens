@@ -57,7 +57,7 @@ querylens addresses each:
 - Embeddings via **OpenAI** (`text-embedding-3-small`) or **Ollama** (fully local, e.g. `nomic-embed-text`)
 - Vector storage and HNSW search via **pgvector**
 - Document ingestion with token-aware chunking and overlap (Markdown, plain text)
-- SQL generation via **Claude** with schema-grounded prompts and few-shot examples
+- SQL generation with schema-grounded prompts via any **OpenAI-compatible** API (local Ollama by default, free; or Gemini, Groq, OpenRouter) or **Claude**
 - SQL validation using `pg_query_go`, the actual Postgres parser, not regexes
 - `EXPLAIN`-based cost gate before execution
 - Execution under a dedicated read-only role with `statement_timeout` and a hard row cap
@@ -86,7 +86,7 @@ flowchart LR
     end
 
     subgraph External
-        LLM[Claude API]
+        LLM[LLM: Ollama / OpenAI-compatible<br/>or Claude]
         EMB[OpenAI / Ollama<br/>embeddings]
     end
 
@@ -123,7 +123,7 @@ flowchart LR
 │    │           │                                                     │
 │    │           └──────► pgvector (schema_embeddings, doc_chunks)     │
 │    │                                                                 │
-│    ├────► generator ──► Claude API  (uses retriever for context)     │
+│    ├────► generator ──► LLM (Ollama / OpenAI-compat / Claude)        │
 │    │                                                                 │
 │    ├────► sqlguard ──► parse ─► allowlist ─► limit ─► EXPLAIN cost   │
 │    │                                                                 │
@@ -361,7 +361,9 @@ querylens/
 │   │   └── outbound/
 │   │       ├── postgres/          # pools, migrations, introspector, pgvector indexes, executor, planner, audit
 │   │       ├── pgquery/           # QueryGuard on pg_query_go (the real Postgres parser)
+│   │       ├── openaicompat/      # SQLGenerator on any OpenAI-compatible chat API (Ollama, Gemini, Groq, ...)
 │   │       ├── anthropic/         # SQLGenerator on Claude structured outputs
+│   │       ├── sqlprompt/         # prompt and tolerant output decoder shared by both generators
 │   │       ├── openai/            # Embedder
 │   │       ├── ollama/            # Embedder, fully local
 │   │       ├── fakeembed/         # deterministic offline Embedder for tests and keyless runs
@@ -386,7 +388,7 @@ Dependencies are kept deliberately small:
 | SQL parsing | `github.com/pganalyze/pg_query_go/v6` (cgo) |
 | Claude | `github.com/anthropics/anthropic-sdk-go` |
 | Tokens for chunking | `github.com/pkoukk/tiktoken-go` + `tiktoken-go-loader` (offline BPE) |
-| OpenAI / Ollama embeddings | `net/http`, no SDK |
+| OpenAI / Ollama embeddings, OpenAI-compatible chat | `net/http`, no SDK |
 
 ---
 
