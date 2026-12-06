@@ -410,15 +410,29 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_EMBED_DIM` | `1536` | Must match the model (768 for `nomic-embed-text`) |
 | `OPENAI_API_KEY` | | Needed when provider is `openai` |
 | `OLLAMA_HOST` | `http://localhost:11434` | Needed when provider is `ollama` |
-| `ANTHROPIC_API_KEY` | | Needed for `generate_sql` |
-| `QUERYLENS_LLM_MODEL` | `claude-sonnet-5` | Model used for SQL generation |
+| `QUERYLENS_LLM_PROVIDER` | `openai-compat` | SQL generator for `generate_sql`: `openai-compat`, `anthropic`, or `none` |
+| `QUERYLENS_LLM_BASE_URL` | `http://localhost:11434/v1` | Base URL of the OpenAI-compatible API (Ollama by default; see below for others) |
+| `QUERYLENS_LLM_API_KEY` | | Key for the OpenAI-compatible API; leave empty for local Ollama |
+| `QUERYLENS_LLM_MODEL` | `qwen2.5-coder:7b` (`claude-sonnet-5` for `anthropic`) | Model used for SQL generation |
+| `ANTHROPIC_API_KEY` | | Needed when `QUERYLENS_LLM_PROVIDER=anthropic` |
 | `QUERYLENS_DOCS_DIR` | `./docs` | Documents to ingest |
 | `QUERYLENS_TRANSPORT` | `stdio` | `stdio` or `http` |
 | `QUERYLENS_HTTP_ADDR` | `127.0.0.1:8080` | Listen address for `http` transport. The transport has no authentication, so it binds to loopback by default |
 
 `QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means `DROP SCHEMA querylens CASCADE` and re-indexing; querylens refuses to start with a mismatched model or dimension.
 
-Without `ANTHROPIC_API_KEY` the server still starts; `generate_sql` returns a "not configured" error and the other six tools work.
+`openai-compat` talks to any OpenAI-style `/chat/completions` endpoint, so free options work without code changes:
+
+| Provider | `QUERYLENS_LLM_BASE_URL` | Key | Example model |
+|---|---|---|---|
+| Ollama (local, default) | `http://localhost:11434/v1` | none | `qwen2.5-coder:7b` |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | AI Studio key | `gemini-2.0-flash` |
+| Groq | `https://api.groq.com/openai/v1` | Groq key | `llama-3.3-70b-versatile` |
+| OpenRouter | `https://openrouter.ai/api/v1` | OpenRouter key | any `:free` model |
+
+The generator asks for strict JSON (`response_format: json_schema`), falls back to `json_object` if the server rejects that, and tolerates answers wrapped in code fences or prose. Output it still cannot parse is fed back to the model for another attempt, the same way a guard rejection is. Free-tier limits and model names change; check the provider before relying on one.
+
+With `QUERYLENS_LLM_PROVIDER=none`, or `anthropic` without `ANTHROPIC_API_KEY`, the server still starts; `generate_sql` returns a "not configured" error and the other six tools work. An MCP client such as Claude Code can then write SQL itself from `search_tables` and `get_schema`, and `run_query` still applies every check.
 
 ---
 
