@@ -33,7 +33,7 @@ func TestEndToEndOverMCP(t *testing.T) {
 	cfg := config.Config{
 		MetaDSN: e2eDatabase(t, admin), DataDSN: data, AllowedTables: []string{"public.*"},
 		MaxRows: 50, MaxCost: 100000, StatementTimeout: 5 * time.Second, MinScore: 0.05,
-		EmbedProvider: "fake", EmbedModel: "fake-hash", EmbedDim: 512,
+		EmbedProvider: "fake", EmbedModel: "fake-hash", EmbedDim: 512, LLMProvider: "none",
 	}
 	a, err := New(ctx, cfg, slog.New(slog.DiscardHandler))
 	if err != nil {
@@ -125,8 +125,8 @@ func TestEndToEndOverMCP(t *testing.T) {
 		t.Fatalf("catalog access validated: %v", out)
 	}
 	_, txt, isErr = call("generate_sql", map[string]any{"question": "anything"})
-	if !isErr || !strings.Contains(txt, "ANTHROPIC_API_KEY") {
-		t.Fatalf("generate_sql without key: %s", txt)
+	if !isErr || !strings.Contains(txt, "QUERYLENS_LLM_PROVIDER") {
+		t.Fatalf("generate_sql without a generator: %s", txt)
 	}
 
 	meta, _ := pgxpool.New(ctx, cfg.MetaDSN)

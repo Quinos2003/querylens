@@ -14,6 +14,7 @@ import (
 	"github.com/Quinos2003/querylens/internal/adapters/outbound/fakeembed"
 	"github.com/Quinos2003/querylens/internal/adapters/outbound/ollama"
 	"github.com/Quinos2003/querylens/internal/adapters/outbound/openai"
+	"github.com/Quinos2003/querylens/internal/adapters/outbound/openaicompat"
 	"github.com/Quinos2003/querylens/internal/adapters/outbound/pgquery"
 	"github.com/Quinos2003/querylens/internal/adapters/outbound/postgres"
 	"github.com/Quinos2003/querylens/internal/config"
@@ -61,14 +62,10 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error)
 		return nil, err
 	}
 
-	var generator ports.SQLGenerator
-	if cfg.AnthropicKey != "" {
-		if generator, err = anthropic.New(cfg.AnthropicKey, cfg.LLMModel); err != nil {
-			a.Close()
-			return nil, err
-		}
-	} else {
-		log.Warn("ANTHROPIC_API_KEY not set; generate_sql is disabled, the other tools work")
+	generator, err := newGenerator(cfg, log)
+	if err != nil {
+		a.Close()
+		return nil, err
 	}
 
 	limits := postgres.SessionLimits{StatementTimeout: cfg.StatementTimeout, SearchPath: defaultSchema}
@@ -103,4 +100,21 @@ func newEmbedder(cfg config.Config) (ports.Embedder, error) {
 		return fakeembed.New(cfg.EmbedDim), nil
 	}
 	return nil, errors.New("unknown embed provider " + cfg.EmbedProvider)
+}
+
+// newGenerator returns nil when generation is disabled; the other tools keep working.
+func newGenerator(cfg config.Config, log *slog.Logger) (ports.SQLGenerator, error) {
+	switch cfg.LLMProvider {
+	case "openai-compat":
+		return openaicompat.New(cfg.LLMBaseURL, cfg.LLMModel, cfg.LLMAPIKey)
+	case "anthropic":
+		if cfg.AnthropicKey == "" {
+			log.Warn("ANTHROPIC_API_KEY not set; generate_sql is disabled, the other tools work")
+			return nil, nil
+		}
+		return anthropic.New(cfg.AnthropicKey, cfg.LLMModel)
+	default:
+		log.Warn("QUERYLENS_LLM_PROVIDER=none; generate_sql is disabled, the other tools work")
+		return nil, nil
+	}
 }
