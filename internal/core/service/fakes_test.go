@@ -271,12 +271,17 @@ func (a *fakeAudit) Record(_ context.Context, r domain.AuditRecord) error {
 
 type fakeGenerator struct {
 	responses []string
+	errs      []error // errs[i], when set, is returned instead of responses[i]
 	requests  []ports.GenerateRequest
 }
 
 func (g *fakeGenerator) Generate(_ context.Context, req ports.GenerateRequest) (domain.GeneratedSQL, error) {
 	g.requests = append(g.requests, req)
-	sql := g.responses[min(len(g.requests)-1, len(g.responses)-1)]
+	i := len(g.requests) - 1
+	if i < len(g.errs) && g.errs[i] != nil {
+		return domain.GeneratedSQL{}, g.errs[i]
+	}
+	sql := g.responses[min(i, len(g.responses)-1)]
 	return domain.GeneratedSQL{Question: req.Question, SQL: sql, Explanation: "because"}, nil
 }
 

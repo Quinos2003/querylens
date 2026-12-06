@@ -175,6 +175,34 @@ func TestGenerateSQLReturnsFinalRejection(t *testing.T) {
 	}
 }
 
+func TestGenerateSQLRetriesMalformedOutput(t *testing.T) {
+	gen := &fakeGenerator{
+		errs:      []error{&domain.MalformedOutputError{Reason: "no JSON object found"}},
+		responses: []string{"", "SELECT 1"},
+	}
+	f := newSQLFixture(t, gen)
+	res, err := f.svc.GenerateSQL(context.Background(), "payment", []string{"transactions"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gen.requests) != 2 || !strings.Contains(gen.requests[1].Feedback, "no JSON object found") {
+		t.Fatalf("malformed output not fed back: %+v", gen.requests)
+	}
+	if res.Validated == nil {
+		t.Fatalf("second attempt should pass: %+v", res)
+	}
+}
+
+func TestGenerateSQLMalformedOnLastAttemptFails(t *testing.T) {
+	bad := &domain.MalformedOutputError{Reason: "bad"}
+	gen := &fakeGenerator{errs: []error{bad, bad}, responses: []string{""}}
+	f := newSQLFixture(t, gen)
+	_, err := f.svc.GenerateSQL(context.Background(), "payment", []string{"transactions"})
+	if _, ok := domain.AsMalformedOutput(err); !ok || len(gen.requests) != 2 {
+		t.Fatalf("err = %v, attempts = %d", err, len(gen.requests))
+	}
+}
+
 func TestGenerateSQLUnknownTables(t *testing.T) {
 	gen := &fakeGenerator{responses: []string{"SELECT 1"}}
 	f := newSQLFixture(t, gen)
