@@ -3,7 +3,6 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -62,16 +61,9 @@ func (g *Generator) Generate(ctx context.Context, req ports.GenerateRequest) (do
 			text.WriteString(t.Text)
 		}
 	}
-	var out struct {
-		SQL         string   `json:"sql"`
-		Explanation string   `json:"explanation"`
-		Tables      []string `json:"tables"`
-	}
-	if err := json.Unmarshal([]byte(text.String()), &out); err != nil {
-		return domain.GeneratedSQL{}, fmt.Errorf("claude: decode structured output: %w", err)
-	}
-	if strings.TrimSpace(out.SQL) == "" {
-		return domain.GeneratedSQL{}, fmt.Errorf("claude returned no SQL: %s", out.Explanation)
+	out, err := sqlprompt.Decode(text.String())
+	if err != nil {
+		return domain.GeneratedSQL{}, err
 	}
 	return domain.GeneratedSQL{Question: req.Question, SQL: out.SQL, Explanation: out.Explanation, Tables: out.Tables}, nil
 }

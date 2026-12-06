@@ -102,8 +102,8 @@ func TestGenerateErrors(t *testing.T) {
 	}{
 		{"refusal", 200, `{"id":"m","type":"message","role":"assistant","model":"x","content":[],"stop_reason":"refusal","stop_details":{"type":"refusal","category":null,"explanation":"policy"},"usage":{"input_tokens":1,"output_tokens":0}}`, "declined"},
 		{"truncated", 200, message("max_tokens", `{"sql":"SEL`), "truncated"},
-		{"bad json", 200, message("end_turn", "not json"), "decode structured output"},
-		{"empty sql", 200, message("end_turn", `{"sql":" ","explanation":"cannot answer","tables":[]}`), "no SQL: cannot answer"},
+		{"bad json", 200, message("end_turn", "not json"), "malformed generator output: no JSON object"},
+		{"empty sql", 200, message("end_turn", `{"sql":" ","explanation":"cannot answer","tables":[]}`), "empty sql field: cannot answer"},
 		{"api error", 429, `{"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}`, "status 429"},
 	}
 	for _, tc := range cases {
