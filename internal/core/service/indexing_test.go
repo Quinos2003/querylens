@@ -71,3 +71,17 @@ func TestStats(t *testing.T) {
 		t.Fatalf("stats = %+v, err %v", s, err)
 	}
 }
+
+func TestSyncDocsRemovesSourcesNotInTheSet(t *testing.T) {
+	docs := newFakeDocIndex()
+	x := NewIndexer(&fakeEmbedder{vocab: vocab}, newFakeSchemaIndex(), docs, &fakeIntrospector{}, fakeChunker{}, &fakeGuard{})
+	ctx := context.Background()
+	x.IngestDocs(ctx, []ports.Document{{Source: "old.md", Content: "a\n\nb"}, {Source: "keep.md", Content: "c"}})
+	r, err := x.SyncDocs(ctx, []ports.Document{{Source: "keep.md", Content: "c"}})
+	if err != nil || r.Deleted != 2 || r.Unchanged != 1 {
+		t.Fatalf("report = %+v, err %v", r, err)
+	}
+	if _, ok := docs.chunks["old.md"]; ok {
+		t.Fatal("old.md not pruned")
+	}
+}

@@ -39,6 +39,8 @@ type Document struct {
 type IndexService interface {
 	IndexSchema(ctx context.Context) (IndexReport, error)
 	IngestDocs(ctx context.Context, docs []Document) (IndexReport, error)
+	// SyncDocs ingests docs as the complete set, removing chunks of sources not in it.
+	SyncDocs(ctx context.Context, docs []Document) (IndexReport, error)
 	Stats(ctx context.Context) (Stats, error)
 }
 
