@@ -332,29 +332,37 @@ Why this matters: a schema with 300 tables does not fit in a prompt usefully. Re
 
 ## Project layout
 
+Hexagonal (ports and adapters). The core holds the domain and every policy decision; adapters translate between the core and Postgres, the LLM, embedding APIs and MCP. Dependencies point inwards only, and `internal/core/architecture_test.go` fails the build if anything under `internal/core` imports a non-stdlib, non-core package.
+
 ```
 querylens/
 ├── cmd/
-│   ├── querylens/            # MCP server entrypoint (stdio | http)
-│   └── querylens-index/      # indexer CLI: schema, docs, all
+│   ├── querylens/                 # MCP server: stdio | streamable HTTP
+│   └── querylens-index/           # indexer CLI: migrate | schema | docs | all | stats
 ├── internal/
-│   ├── config/               # env-based config + validation
-│   ├── db/                   # pgx pools for meta and data connections
-│   ├── migrate/              # embedded SQL migrations for the querylens schema
-│   ├── introspect/           # read information_schema / pg_catalog, build descriptions
-│   ├── chunk/                # Markdown-aware, token-bounded chunker
-│   ├── embed/                # Embedder interface + openai, ollama implementations
-│   ├── store/                # pgvector reads/writes: schema, chunks, audit
-│   ├── retrieve/             # search_tables / search_docs logic, FK expansion
-│   ├── generate/             # Claude-based text-to-SQL, prompt templates
-│   ├── sqlguard/             # parse, allowlist, rewrite LIMIT, EXPLAIN cost gate
-│   ├── execute/              # read-only transactional execution, row cap
-│   └── mcpserver/            # MCP tool registration and handlers
-├── migrations/               # *.sql (embedded via go:embed)
+│   ├── core/
+│   │   ├── domain/                # pure types: Table, Column, DocChunk, ValidatedQuery, QueryResult, RejectError ...
+│   │   ├── ports/                 # interfaces: driven (Embedder, SchemaIndex, QueryGuard, QueryExecutor ...)
+│   │   │                          #             driving (RetrievalService, SQLService, IndexService)
+│   │   └── service/               # use cases; cost gate, row cap, retries and allowlist use live here
+│   ├── adapters/
+│   │   ├── inbound/
+│   │   │   ├── mcp/               # MCP tool handlers: decode, call a service, encode
+│   │   │   └── cli/               # indexer commands, docs directory reader
+│   │   └── outbound/
+│   │       ├── postgres/          # pools, migrations, introspector, pgvector indexes, executor, planner, audit
+│   │       ├── pgquery/           # QueryGuard on pg_query_go (the real Postgres parser)
+│   │       ├── anthropic/         # SQLGenerator on Claude structured outputs
+│   │       ├── openai/            # Embedder
+│   │       ├── ollama/            # Embedder, fully local
+│   │       ├── fakeembed/         # deterministic offline Embedder for tests and keyless runs
+│   │       └── chunker/           # Markdown-aware token chunker
+│   ├── app/                       # composition root shared by both commands
+│   └── config/                    # env config + validation
 ├── deploy/
-│   ├── docker-compose.yml    # postgres+pgvector, optional ollama
-│   └── seed/                 # synthetic UPI payments dataset + read-only role
-├── docs/                     # sample documents ingested for RAG
+│   ├── docker-compose.yml         # postgres + pgvector, optional ollama profile
+│   └── seed/                      # synthetic UPI payments dataset + read-only role
+├── docs/                          # sample documents ingested for RAG
 ├── Makefile
 └── README.md
 ```
@@ -368,7 +376,8 @@ Dependencies are kept deliberately small:
 | pgvector types | `github.com/pgvector/pgvector-go` |
 | SQL parsing | `github.com/pganalyze/pg_query_go/v6` (cgo) |
 | Claude | `github.com/anthropics/anthropic-sdk-go` |
-| Tokens for chunking | `github.com/pkoukk/tiktoken-go` |
+| Tokens for chunking | `github.com/pkoukk/tiktoken-go` + `tiktoken-go-loader` (offline BPE) |
+| OpenAI / Ollama embeddings | `net/http`, no SDK |
 
 ---
 
