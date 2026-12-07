@@ -1,0 +1,59 @@
+# Render blueprint: one Docker web service. Values marked sync: false are prompted for when you create it.
+services:
+  - type: web
+    name: querylens
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: QUERYLENS_TRANSPORT
+        value: http
+      - key: QUERYLENS_HTTP_ADDR
+        value: 0.0.0.0:8080
+      # Render terminates TLS in a proxy that appends the client IP to X-Forwarded-For.
+      - key: QUERYLENS_TRUST_PROXY
+        value: "true"
+
+      # Neon: owner role for the querylens schema, read-only role for queries. Use the direct (non-pooler) host.
+      - key: QUERYLENS_META_DSN
+        sync: false
+      - key: QUERYLENS_DATA_DSN
+        sync: false
+
+      # Comma-separated bearer keys for /mcp, 20+ characters each.
+      - key: QUERYLENS_API_KEYS
+        sync: false
+
+      # Gemini through its OpenAI-compatible endpoint, for embeddings and SQL generation.
+      - key: QUERYLENS_EMBED_PROVIDER
+        value: openai
+      - key: QUERYLENS_EMBED_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: QUERYLENS_EMBED_MODEL
+        sync: false
+      - key: QUERYLENS_EMBED_DIM
+        value: "768"
+      - key: QUERYLENS_EMBED_API_KEY
+        sync: false
+      - key: QUERYLENS_LLM_PROVIDER
+        value: openai-compat
+      - key: QUERYLENS_LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: QUERYLENS_LLM_MODEL
+        sync: false
+      - key: QUERYLENS_LLM_API_KEY
+        sync: false
+
+      # Limits for a public demo on free quotas.
+      - key: QUERYLENS_RATE_LIMIT_PER_MIN
+        value: "20"
+      - key: QUERYLENS_RATE_LIMIT_BURST
+        value: "5"
+      - key: QUERYLENS_GENERATE_DAILY_CAP
+        value: "200"
+      - key: QUERYLENS_MAX_ROWS
+        value: "200"
