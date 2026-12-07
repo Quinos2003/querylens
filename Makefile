@@ -3,7 +3,7 @@ COMPOSE := docker compose -f deploy/docker-compose.yml
 # Load .env without overriding variables already set in the environment, so VAR=x make target works.
 ENV := set -a; [ -f .env ] && eval "$$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$$/: "$${\1:=\2}"/')"; set +a;
 
-.PHONY: build up up-ollama down reset migrate index run run-http test test-integration vet
+.PHONY: build up up-ollama pull-llm down reset migrate index run run-http test test-integration vet
 
 build:
 	go build -o bin/querylens ./cmd/querylens
@@ -15,6 +15,9 @@ up:
 up-ollama:
 	$(COMPOSE) --profile ollama up -d --wait
 	$(COMPOSE) exec ollama ollama pull nomic-embed-text
+
+pull-llm:
+	$(COMPOSE) exec ollama ollama pull $${QUERYLENS_LLM_MODEL:-qwen2.5-coder:7b}
 
 down:
 	$(COMPOSE) down

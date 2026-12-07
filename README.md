@@ -28,6 +28,7 @@ The interesting engineering is in the last part. Generating SQL is easy. Running
 - [Connecting an MCP client](#connecting-an-mcp-client)
 - [Sample dataset](#sample-dataset)
 - [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
 - [Roadmap](#roadmap)
 
 ---
@@ -57,7 +58,7 @@ querylens addresses each:
 - Embeddings via **OpenAI** (`text-embedding-3-small`) or **Ollama** (fully local, e.g. `nomic-embed-text`)
 - Vector storage and HNSW search via **pgvector**
 - Document ingestion with token-aware chunking and overlap (Markdown, plain text)
-- SQL generation via **Claude** with schema-grounded prompts and few-shot examples
+- SQL generation with schema-grounded prompts via any **OpenAI-compatible** API (local Ollama by default, free; or Gemini, Groq, OpenRouter) or **Claude**
 - SQL validation using `pg_query_go`, the actual Postgres parser, not regexes
 - `EXPLAIN`-based cost gate before execution
 - Execution under a dedicated read-only role with `statement_timeout` and a hard row cap
@@ -86,7 +87,7 @@ flowchart LR
     end
 
     subgraph External
-        LLM[Claude API]
+        LLM[LLM: Ollama / OpenAI-compatible<br/>or Claude]
         EMB[OpenAI / Ollama<br/>embeddings]
     end
 
@@ -123,7 +124,7 @@ flowchart LR
 │    │           │                                                     │
 │    │           └──────► pgvector (schema_embeddings, doc_chunks)     │
 │    │                                                                 │
-│    ├────► generator ──► Claude API  (uses retriever for context)     │
+│    ├────► generator ──► LLM (Ollama / OpenAI-compat / Claude)        │
 │    │                                                                 │
 │    ├────► sqlguard ──► parse ─► allowlist ─► limit ─► EXPLAIN cost   │
 │    │                                                                 │
@@ -155,7 +156,7 @@ sequenceDiagram
     participant U as MCP client
     participant Q as querylens
     participant P as pgvector
-    participant L as Claude
+    participant L as LLM
     participant D as Postgres (read-only)
 
     U->>Q: search_tables("failed payments by merchant")
@@ -361,7 +362,9 @@ querylens/
 │   │   └── outbound/
 │   │       ├── postgres/          # pools, migrations, introspector, pgvector indexes, executor, planner, audit
 │   │       ├── pgquery/           # QueryGuard on pg_query_go (the real Postgres parser)
+│   │       ├── openaicompat/      # SQLGenerator on any OpenAI-compatible chat API (Ollama, Gemini, Groq, ...)
 │   │       ├── anthropic/         # SQLGenerator on Claude structured outputs
+│   │       ├── sqlprompt/         # prompt and tolerant output decoder shared by both generators
 │   │       ├── openai/            # Embedder
 │   │       ├── ollama/            # Embedder, fully local
 │   │       ├── fakeembed/         # deterministic offline Embedder for tests and keyless runs
@@ -386,7 +389,7 @@ Dependencies are kept deliberately small:
 | SQL parsing | `github.com/pganalyze/pg_query_go/v6` (cgo) |
 | Claude | `github.com/anthropics/anthropic-sdk-go` |
 | Tokens for chunking | `github.com/pkoukk/tiktoken-go` + `tiktoken-go-loader` (offline BPE) |
-| OpenAI / Ollama embeddings | `net/http`, no SDK |
+| OpenAI / Ollama embeddings, OpenAI-compatible chat | `net/http`, no SDK |
 
 ---
 
@@ -408,21 +411,35 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_EMBED_DIM` | `1536` | Must match the model (768 for `nomic-embed-text`) |
 | `OPENAI_API_KEY` | | Needed when provider is `openai` |
 | `OLLAMA_HOST` | `http://localhost:11434` | Needed when provider is `ollama` |
-| `ANTHROPIC_API_KEY` | | Needed for `generate_sql` |
-| `QUERYLENS_LLM_MODEL` | `claude-sonnet-5` | Model used for SQL generation |
+| `QUERYLENS_LLM_PROVIDER` | `openai-compat` | SQL generator for `generate_sql`: `openai-compat`, `anthropic`, or `none` |
+| `QUERYLENS_LLM_BASE_URL` | `http://localhost:11434/v1` | Base URL of the OpenAI-compatible API (Ollama by default; see below for others) |
+| `QUERYLENS_LLM_API_KEY` | | Key for the OpenAI-compatible API; leave empty for local Ollama |
+| `QUERYLENS_LLM_MODEL` | `qwen2.5-coder:7b` (`claude-sonnet-5` for `anthropic`) | Model used for SQL generation |
+| `ANTHROPIC_API_KEY` | | Needed when `QUERYLENS_LLM_PROVIDER=anthropic` |
 | `QUERYLENS_DOCS_DIR` | `./docs` | Documents to ingest |
 | `QUERYLENS_TRANSPORT` | `stdio` | `stdio` or `http` |
 | `QUERYLENS_HTTP_ADDR` | `127.0.0.1:8080` | Listen address for `http` transport. The transport has no authentication, so it binds to loopback by default |
 
 `QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means `DROP SCHEMA querylens CASCADE` and re-indexing; querylens refuses to start with a mismatched model or dimension.
 
-Without `ANTHROPIC_API_KEY` the server still starts; `generate_sql` returns a "not configured" error and the other six tools work.
+`openai-compat` talks to any OpenAI-style `/chat/completions` endpoint, so free options work without code changes:
+
+| Provider | `QUERYLENS_LLM_BASE_URL` | Key | Example model |
+|---|---|---|---|
+| Ollama (local, default) | `http://localhost:11434/v1` | none | `qwen2.5-coder:7b` |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | AI Studio key | `gemini-2.0-flash` |
+| Groq | `https://api.groq.com/openai/v1` | Groq key | `llama-3.3-70b-versatile` |
+| OpenRouter | `https://openrouter.ai/api/v1` | OpenRouter key | any `:free` model |
+
+The generator asks for strict JSON (`response_format: json_schema`), falls back to `json_object` if the server rejects that, and tolerates answers wrapped in code fences or prose. Output it still cannot parse is fed back to the model for another attempt, the same way a guard rejection is. Free-tier limits and model names change; check the provider before relying on one.
+
+With `QUERYLENS_LLM_PROVIDER=none`, or `anthropic` without `ANTHROPIC_API_KEY`, the server still starts; `generate_sql` returns a "not configured" error and the other six tools work. An MCP client such as Claude Code can then write SQL itself from `search_tables` and `get_schema`, and `run_query` still applies every check.
 
 ---
 
 ## Quickstart
 
-Requirements: Go 1.25+, Docker, a C toolchain (for `pg_query_go`), an Anthropic API key for `generate_sql`, and an OpenAI key or Ollama for embeddings. The compose Postgres listens on port 5433 so it does not clash with a local Postgres on 5432 (`QUERYLENS_PG_PORT` to change it).
+Requirements: Go 1.25+, Docker and a C toolchain (for `pg_query_go`). No API key is needed: embeddings and SQL generation can both run on Ollama in Docker. OpenAI, Claude, Gemini and others are optional. The compose Postgres listens on port 5433 so it does not clash with a local Postgres on 5432 (`QUERYLENS_PG_PORT` to change it).
 
 ```bash
 git clone https://github.com/<you>/querylens.git
@@ -435,12 +452,18 @@ make index                      # embed schema + sync ./docs
 make run                        # MCP server on stdio; make run-http for streamable HTTP
 ```
 
-Fully local, no OpenAI:
+Fully free and local, no API keys (Ollama for both embeddings and SQL generation):
 
 ```bash
-make up-ollama                  # also starts ollama and pulls nomic-embed-text
-QUERYLENS_EMBED_PROVIDER=ollama QUERYLENS_EMBED_MODEL=nomic-embed-text QUERYLENS_EMBED_DIM=768 make migrate index run
+make up-ollama                  # postgres + ollama, pulls nomic-embed-text
+make pull-llm                   # pulls qwen2.5-coder:7b (~4.7 GB) for generate_sql
+# in .env:
+#   QUERYLENS_EMBED_PROVIDER=ollama  QUERYLENS_EMBED_MODEL=nomic-embed-text  QUERYLENS_EMBED_DIM=768
+#   QUERYLENS_LLM_PROVIDER=openai-compat  QUERYLENS_LLM_BASE_URL=http://localhost:11434/v1  QUERYLENS_LLM_MODEL=qwen2.5-coder:7b
+make migrate index run
 ```
+
+A 7B model on CPU takes tens of seconds per question and gets hard joins or date logic wrong more often than a hosted model; the guard still blocks anything unsafe. For better SQL at no cost, point `QUERYLENS_LLM_BASE_URL` at a free hosted tier (see [Configuration](#configuration)).
 
 No keys at all, to try the tools:
 
@@ -477,13 +500,19 @@ Claude Desktop (`claude_desktop_config.json`):
       "env": {
         "QUERYLENS_META_DSN": "postgres://querylens:querylens@localhost:5433/querylens?sslmode=disable",
         "QUERYLENS_DATA_DSN": "postgres://querylens_ro:querylens_ro@localhost:5433/querylens?sslmode=disable",
-        "ANTHROPIC_API_KEY": "sk-ant-...",
-        "OPENAI_API_KEY": "sk-..."
+        "QUERYLENS_EMBED_PROVIDER": "ollama",
+        "QUERYLENS_EMBED_MODEL": "nomic-embed-text",
+        "QUERYLENS_EMBED_DIM": "768",
+        "QUERYLENS_LLM_PROVIDER": "openai-compat",
+        "QUERYLENS_LLM_BASE_URL": "http://localhost:11434/v1",
+        "QUERYLENS_LLM_MODEL": "qwen2.5-coder:7b"
       }
     }
   }
 }
 ```
+
+This is the free local setup. For Claude instead, set `QUERYLENS_LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`; for a hosted OpenAI-compatible provider, set its base URL, `QUERYLENS_LLM_API_KEY` and model.
 
 Then ask: *"Which merchants had the highest payment failure rate last week, and what were the top failure codes?"*
 
@@ -524,6 +553,24 @@ Coverage that matters most:
 - **postgres** (integration): the read-only role cannot write even when the guard is bypassed, row cap, statement timeout, introspection hides ungranted tables, index round trips, migration refuses a dimension change
 - **end to end** (integration): real wiring over an in-memory MCP session against the seeded data with the offline embedder
 - **generator**: prompt rendering and an httptest fake of the Messages API; there is no live-API eval yet (see roadmap)
+
+---
+
+## Troubleshooting
+
+**`ollama pull` fails with `x509: certificate signed by unknown authority`.** A TLS-intercepting proxy (Zscaler, Netskope and similar corporate setups) re-signs HTTPS with its own CA. Your Mac trusts that CA; the Ollama container does not. Copy the host's trusted CAs into the container and restart it (macOS):
+
+```bash
+security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain >  /tmp/ca.pem
+security find-certificate -a -p /Library/Keychains/System.keychain                     >> /tmp/ca.pem
+C=$(docker compose -f deploy/docker-compose.yml ps -q ollama)
+docker cp /tmp/ca.pem "$C":/etc/ssl/certs/ca-certificates.crt
+docker restart "$C"
+```
+
+Then re-run `make up-ollama` / `make pull-llm`. The fix lives in the container's filesystem, so it survives restarts but not `docker compose down`; repeat it after recreating the container.
+
+**`generate_sql` is slow or times out with Ollama.** The first call loads the model into memory; a 7B model on CPU can take a minute or more. The generator waits up to 3 minutes per call. A smaller model (`qwen2.5-coder:3b`) is faster and less accurate.
 
 ---
 

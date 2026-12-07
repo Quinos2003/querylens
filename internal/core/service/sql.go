@@ -52,14 +52,14 @@ func NewSQL(cfg SQLConfig, g ports.QueryGuard, p ports.QueryPlanner, x ports.Que
 }
 
 // GenerateSQL grounds the question in retrieved schemas and docs, asks the generator for SQL,
-// and validates it. A rejection is fed back to the generator once so it can correct itself.
+// and validates it. A guard rejection or malformed output is fed back to the generator so it can correct itself.
 func (s *SQL) GenerateSQL(ctx context.Context, question string, tables []string) (ports.GenerateResult, error) {
 	question = strings.TrimSpace(question)
 	if question == "" {
 		return ports.GenerateResult{}, fmt.Errorf("%w: question is empty", domain.ErrInvalidInput)
 	}
 	if s.generator == nil {
-		return ports.GenerateResult{}, fmt.Errorf("%w: set ANTHROPIC_API_KEY to enable generate_sql", domain.ErrNotConfigured)
+		return ports.GenerateResult{}, fmt.Errorf("%w: no SQL generator configured; set QUERYLENS_LLM_PROVIDER and its settings to enable generate_sql", domain.ErrNotConfigured)
 	}
 
 	schemas, err := s.contextTables(ctx, question, tables)
@@ -76,6 +76,11 @@ func (s *SQL) GenerateSQL(ctx context.Context, question string, tables []string)
 	var res ports.GenerateResult
 	for attempt := 1; attempt <= s.cfg.GenerateAttempts; attempt++ {
 		gen, err := s.generator.Generate(ctx, req)
+		if m, ok := domain.AsMalformedOutput(err); ok && attempt < s.cfg.GenerateAttempts {
+			s.log.WarnContext(ctx, "generator output malformed, retrying", "attempt", attempt, "reason", m.Reason)
+			req.Feedback = fmt.Sprintf("Your previous response could not be parsed: %s\nReturn only the JSON object with sql, explanation and tables.", m.Reason)
+			continue
+		}
 		if err != nil {
 			return ports.GenerateResult{}, fmt.Errorf("generate sql: %w", err)
 		}

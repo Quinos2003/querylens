@@ -1,12 +1,24 @@
 package config
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
 )
 
+// clearEnv blanks every querylens setting so a developer's exported .env cannot leak into tests.
+func clearEnv(t *testing.T) {
+	t.Helper()
+	for _, kv := range os.Environ() {
+		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "QUERYLENS_") {
+			t.Setenv(k, "")
+		}
+	}
+}
+
 func TestLoadDefaults(t *testing.T) {
+	clearEnv(t)
 	t.Setenv("QUERYLENS_META_DSN", "postgres://meta")
 	t.Setenv("QUERYLENS_DATA_DSN", "postgres://data")
 	c, err := Load()
@@ -19,6 +31,25 @@ func TestLoadDefaults(t *testing.T) {
 	if len(c.AllowedTables) != 1 || c.AllowedTables[0] != "public.*" {
 		t.Fatalf("allowed tables = %v", c.AllowedTables)
 	}
+	if c.LLMProvider != "openai-compat" || c.LLMBaseURL != "http://localhost:11434/v1" || c.LLMModel != "qwen2.5-coder:7b" || c.LLMAPIKey != "" {
+		t.Fatalf("llm defaults = %q %q %q", c.LLMProvider, c.LLMBaseURL, c.LLMModel)
+	}
+}
+
+func TestLLMModelDefaultFollowsProvider(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	t.Setenv("QUERYLENS_LLM_PROVIDER", "anthropic")
+	c, err := Load()
+	if err != nil || c.LLMModel != "claude-sonnet-5" {
+		t.Fatalf("model = %q, err = %v", c.LLMModel, err)
+	}
+	t.Setenv("QUERYLENS_LLM_MODEL", "gemini-2.0-flash")
+	t.Setenv("QUERYLENS_LLM_PROVIDER", "openai-compat")
+	if c, err = Load(); err != nil || c.LLMModel != "gemini-2.0-flash" {
+		t.Fatalf("explicit model = %q, err = %v", c.LLMModel, err)
+	}
 }
 
 func TestLoadCollectsAllErrors(t *testing.T) {
@@ -26,11 +57,12 @@ func TestLoadCollectsAllErrors(t *testing.T) {
 	t.Setenv("QUERYLENS_DATA_DSN", "")
 	t.Setenv("QUERYLENS_MAX_ROWS", "-1")
 	t.Setenv("QUERYLENS_TRANSPORT", "grpc")
+	t.Setenv("QUERYLENS_LLM_PROVIDER", "bard")
 	_, err := Load()
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	for _, want := range []string{"META_DSN", "DATA_DSN", "MAX_ROWS", "TRANSPORT"} {
+	for _, want := range []string{"META_DSN", "DATA_DSN", "MAX_ROWS", "TRANSPORT", "LLM_PROVIDER"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q missing %s", err, want)
 		}

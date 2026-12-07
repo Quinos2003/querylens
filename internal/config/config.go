@@ -24,8 +24,12 @@ type Config struct {
 	OpenAIKey     string
 	OllamaHost    string
 
-	AnthropicKey string
+	// LLMProvider picks the SQL generator: openai-compat (any OpenAI-style chat API), anthropic, or none.
+	LLMProvider  string
+	LLMBaseURL   string
+	LLMAPIKey    string
 	LLMModel     string
+	AnthropicKey string
 
 	DocsDir   string
 	Transport string
@@ -41,8 +45,10 @@ func Load() (Config, error) {
 		EmbedModel:    getenv("QUERYLENS_EMBED_MODEL", "text-embedding-3-small"),
 		OpenAIKey:     os.Getenv("OPENAI_API_KEY"),
 		OllamaHost:    getenv("OLLAMA_HOST", "http://localhost:11434"),
+		LLMProvider:   getenv("QUERYLENS_LLM_PROVIDER", "openai-compat"),
+		LLMBaseURL:    getenv("QUERYLENS_LLM_BASE_URL", "http://localhost:11434/v1"),
+		LLMAPIKey:     os.Getenv("QUERYLENS_LLM_API_KEY"),
 		AnthropicKey:  os.Getenv("ANTHROPIC_API_KEY"),
-		LLMModel:      getenv("QUERYLENS_LLM_MODEL", "claude-sonnet-5"),
 		DocsDir:       getenv("QUERYLENS_DOCS_DIR", "./docs"),
 		Transport:     getenv("QUERYLENS_TRANSPORT", "stdio"),
 		HTTPAddr:      getenv("QUERYLENS_HTTP_ADDR", "127.0.0.1:8080"),
@@ -74,6 +80,15 @@ func Load() (Config, error) {
 	case "openai", "ollama", "fake":
 	default:
 		errs = append(errs, fmt.Errorf("QUERYLENS_EMBED_PROVIDER must be openai, ollama or fake, got %q", c.EmbedProvider))
+	}
+	switch c.LLMProvider {
+	case "openai-compat":
+		c.LLMModel = getenv("QUERYLENS_LLM_MODEL", "qwen2.5-coder:7b")
+	case "anthropic":
+		c.LLMModel = getenv("QUERYLENS_LLM_MODEL", "claude-sonnet-5")
+	case "none":
+	default:
+		errs = append(errs, fmt.Errorf("QUERYLENS_LLM_PROVIDER must be openai-compat, anthropic or none, got %q", c.LLMProvider))
 	}
 	switch c.Transport {
 	case "stdio", "http":
