@@ -18,6 +18,9 @@ import (
 const Usage = `usage: querylens-index <command> [args]
 
 commands:
+  seed [--dsn URL] [--role NAME] [--force]
+                   load the sample dataset and read-only role into an empty database;
+                   the role password comes from QUERYLENS_RO_PASSWORD
   migrate          create or verify the querylens schema
   schema           (re)embed tables and columns
   docs [dir]       sync .md and .txt files from dir (default QUERYLENS_DOCS_DIR); files no longer there are removed
