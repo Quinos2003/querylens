@@ -175,6 +175,76 @@ func TestGenerateSQLReturnsFinalRejection(t *testing.T) {
 	}
 }
 
+func unknownColumn(sql string) error {
+	if strings.Contains(sql, "merchant_id") {
+		return domain.Reject(domain.RejectInvalidQuery, `column r.merchant_id does not exist (SQLSTATE 42703)`)
+	}
+	return nil
+}
+
+func TestGenerateSQLFeedsPlannerErrorBack(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT r.merchant_id FROM refunds r", "SELECT r.transaction_id FROM refunds r"}}
+	f := newSQLFixture(t, gen)
+	f.plan.fail = unknownColumn
+	res, err := f.svc.GenerateSQL(context.Background(), "refunds by merchant", []string{"transactions"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gen.requests) != 2 || !strings.Contains(gen.requests[1].Feedback, "column r.merchant_id does not exist") {
+		t.Fatalf("planner error not fed back: %+v", gen.requests)
+	}
+	if res.Validated == nil || res.Rejection != nil || res.Plan == nil || res.Plan.TotalCost != 10 {
+		t.Fatalf("second attempt should pass with a plan: %+v", res)
+	}
+	if a := lastAudit(t, f.audit); a.Status != domain.AuditOK || a.EstCost == nil {
+		t.Fatalf("audit = %+v", a)
+	}
+}
+
+func TestGenerateSQLPlannerErrorEveryAttempt(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT r.merchant_id FROM refunds r"}}
+	f := newSQLFixture(t, gen)
+	f.plan.fail = unknownColumn
+	res, err := f.svc.GenerateSQL(context.Background(), "refunds by merchant", []string{"transactions"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Validated != nil || res.Plan != nil || res.Rejection == nil || res.Rejection.Code != domain.RejectInvalidQuery {
+		t.Fatalf("res = %+v", res)
+	}
+	if res.Generated.SQL == "" || len(gen.requests) != 2 {
+		t.Fatalf("want the last SQL returned after 2 attempts, got %q after %d", res.Generated.SQL, len(gen.requests))
+	}
+}
+
+func TestGenerateSQLCostTooHighIsFedBack(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT * FROM transactions a, transactions b"}}
+	f := newSQLFixture(t, gen)
+	f.plan.cost = 5000
+	res, err := f.svc.GenerateSQL(context.Background(), "everything", []string{"transactions"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Validated != nil || res.Rejection == nil || res.Rejection.Code != domain.RejectCost {
+		t.Fatalf("res = %+v", res)
+	}
+	if !strings.Contains(gen.requests[1].Feedback, "too expensive") {
+		t.Fatalf("feedback = %q", gen.requests[1].Feedback)
+	}
+}
+
+func TestGenerateSQLPlannerInfraErrorFails(t *testing.T) {
+	gen := &fakeGenerator{responses: []string{"SELECT 1"}}
+	f := newSQLFixture(t, gen)
+	f.plan.fail = func(string) error { return errors.New("connection refused") }
+	if _, err := f.svc.GenerateSQL(context.Background(), "q", []string{"transactions"}); err == nil || !strings.Contains(err.Error(), "connection refused") {
+		t.Fatalf("err = %v", err)
+	}
+	if len(gen.requests) != 1 {
+		t.Fatalf("infra error must not be retried, attempts = %d", len(gen.requests))
+	}
+}
+
 func TestGenerateSQLRetriesMalformedOutput(t *testing.T) {
 	gen := &fakeGenerator{
 		errs:      []error{&domain.MalformedOutputError{Reason: "no JSON object found"}},

@@ -240,10 +240,17 @@ func itoa(n int) string {
 type fakePlanner struct {
 	cost float64
 	seen []string
+	// fail, when set, decides per SQL whether Explain errors.
+	fail func(sql string) error
 }
 
 func (p *fakePlanner) Explain(_ context.Context, sql string) (domain.Plan, error) {
 	p.seen = append(p.seen, sql)
+	if p.fail != nil {
+		if err := p.fail(sql); err != nil {
+			return domain.Plan{}, err
+		}
+	}
 	return domain.Plan{TotalCost: p.cost, PlanRows: 10, Raw: "[]"}, nil
 }
 
