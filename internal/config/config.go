@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -37,6 +38,14 @@ type Config struct {
 	DocsDir   string
 	Transport string
 	HTTPAddr  string
+
+	// APIKeys are bearer keys for the HTTP transport; without them it only binds to loopback.
+	APIKeys []string
+	// TrustProxy honours X-Forwarded-For for rate limiting; enable only behind a proxy such as Render's.
+	TrustProxy       bool
+	RateLimitPerMin  int
+	RateLimitBurst   int
+	GenerateDailyCap int
 }
 
 func Load() (Config, error) {
@@ -56,6 +65,7 @@ func Load() (Config, error) {
 		DocsDir:       getenv("QUERYLENS_DOCS_DIR", "./docs"),
 		Transport:     getenv("QUERYLENS_TRANSPORT", "stdio"),
 		HTTPAddr:      getenv("QUERYLENS_HTTP_ADDR", "127.0.0.1:8080"),
+		APIKeys:       splitKeys(os.Getenv("QUERYLENS_API_KEYS")),
 	}
 	var errs []error
 	var err error
@@ -101,12 +111,57 @@ func Load() (Config, error) {
 	default:
 		errs = append(errs, fmt.Errorf("QUERYLENS_LLM_PROVIDER must be openai-compat, anthropic or none, got %q", c.LLMProvider))
 	}
+	if c.TrustProxy, err = strconv.ParseBool(getenv("QUERYLENS_TRUST_PROXY", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("QUERYLENS_TRUST_PROXY must be true or false"))
+	}
+	if c.RateLimitPerMin, err = strconv.Atoi(getenv("QUERYLENS_RATE_LIMIT_PER_MIN", "30")); err != nil || c.RateLimitPerMin <= 0 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_RATE_LIMIT_PER_MIN must be a positive integer"))
+	}
+	if c.RateLimitBurst, err = strconv.Atoi(getenv("QUERYLENS_RATE_LIMIT_BURST", "10")); err != nil || c.RateLimitBurst <= 0 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_RATE_LIMIT_BURST must be a positive integer"))
+	}
+	if c.GenerateDailyCap, err = strconv.Atoi(getenv("QUERYLENS_GENERATE_DAILY_CAP", "200")); err != nil || c.GenerateDailyCap < 0 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_GENERATE_DAILY_CAP must be 0 (unlimited) or a positive integer"))
+	}
+	for _, k := range c.APIKeys {
+		if len(k) < 20 {
+			errs = append(errs, errors.New("each QUERYLENS_API_KEYS entry must be at least 20 characters"))
+			break
+		}
+	}
 	switch c.Transport {
-	case "stdio", "http":
+	case "stdio":
+	case "http":
+		if len(c.APIKeys) == 0 && !isLoopback(c.HTTPAddr) {
+			errs = append(errs, fmt.Errorf("QUERYLENS_HTTP_ADDR %q is not loopback: set QUERYLENS_API_KEYS before exposing the HTTP transport", c.HTTPAddr))
+		}
 	default:
 		errs = append(errs, fmt.Errorf("QUERYLENS_TRANSPORT must be stdio or http, got %q", c.Transport))
 	}
 	return c, errors.Join(errs...)
+}
+
+// isLoopback is false for empty hosts such as ":8080", which listen on every interface.
+func isLoopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func splitKeys(s string) []string {
+	var out []string
+	for _, k := range strings.Split(s, ",") {
+		if k = strings.TrimSpace(k); k != "" {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 func isHTTPURL(s string) bool {

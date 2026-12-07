@@ -127,3 +127,45 @@ func TestAllowedTablesNormalised(t *testing.T) {
 		t.Fatalf("got %v", c.AllowedTables)
 	}
 }
+
+func TestHTTPSecuritySettings(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	c, err := Load()
+	if err != nil || c.TrustProxy || c.RateLimitPerMin != 30 || c.RateLimitBurst != 10 || c.GenerateDailyCap != 200 || len(c.APIKeys) != 0 {
+		t.Fatalf("defaults: %+v %v", c, err)
+	}
+	t.Setenv("QUERYLENS_API_KEYS", " Key-One-0123456789abcdef ,, key-two-0123456789abcdef ")
+	t.Setenv("QUERYLENS_TRUST_PROXY", "true")
+	t.Setenv("QUERYLENS_GENERATE_DAILY_CAP", "0")
+	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 {
+		t.Fatalf("explicit: keys=%q %+v %v", c.APIKeys, c, err)
+	}
+	t.Setenv("QUERYLENS_API_KEYS", "short")
+	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_API_KEYS") {
+		t.Fatalf("short key accepted: %v", err)
+	}
+}
+
+func TestHTTPRefusesPublicBindWithoutKeys(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	t.Setenv("QUERYLENS_TRANSPORT", "http")
+	for addr, ok := range map[string]bool{
+		"127.0.0.1:8080": true, "localhost:8080": true, "[::1]:8080": true,
+		"0.0.0.0:8080": false, ":8080": false, "10.1.2.3:8080": false, "[::]:8080": false, "bad": false,
+	} {
+		t.Setenv("QUERYLENS_HTTP_ADDR", addr)
+		_, err := Load()
+		if ok != (err == nil) {
+			t.Errorf("%s: err = %v", addr, err)
+		}
+	}
+	t.Setenv("QUERYLENS_HTTP_ADDR", "0.0.0.0:8080")
+	t.Setenv("QUERYLENS_API_KEYS", "key-one-0123456789abcdef")
+	if _, err := Load(); err != nil {
+		t.Fatalf("public bind with keys refused: %v", err)
+	}
+}
