@@ -39,7 +39,7 @@ All amounts are stored in **paise** as `bigint` (1 rupee = 100 paise). Divide by
 
 `mandates` holds the authorisation; `mandate_executions` holds every debit attempt under it.
 
-- A debit cycle can have up to 4 attempts (`attempt` 1 to 4). It stops at the first `SUCCESS`, or after a non-retryable failure (`failure_codes.retryable = false`, e.g. Z9, UM1, UM3, UM4).
+- A debit cycle can have up to 4 attempts (`attempt` 1 to 4). It stops at the first `SUCCESS`, after a non-retryable failure (`failure_codes.retryable = false`, e.g. Z9, UM1, UM3, UM4), or after 4 attempts that all failed with retryable codes. A failed cycle can therefore end on a retryable code; to find cycles that failed for good, check that no attempt succeeded, not the last failure code.
 - All attempts in one cycle share `notified_at`, so a cycle is `(mandate_id, notified_at)`.
 - **First-attempt success rate** uses only `attempt = 1`.
 - **Eventual success rate** for a cycle counts a cycle as successful if any attempt succeeded.
