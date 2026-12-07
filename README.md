@@ -535,7 +535,7 @@ Then ask: *"Which merchants had the highest payment failure rate last week, and 
 | `transactions` | 200,000 | P2P and P2M, amount in paise, status, failure code, timestamps |
 | `failure_codes` | 40 | NPCI-style response codes with descriptions |
 | `mandates` | 8,000 | UPI AutoPay mandates: frequency, max amount, status |
-| `mandate_executions` | 32,000 | Debit attempts with retry chains (up to 4 per cycle), outcome |
+| `mandate_executions` | 36,000 | Debit attempts with retry chains (up to 4 per cycle): ~78% succeed first try, ~94% eventually, ~1.5% UM2 late-notification breaches |
 | `refunds` | 6,000 | Linked to transactions |
 
 All tables carry `COMMENT ON` descriptions, which feed straight into retrieval. Amounts are stored in paise (`bigint`) to avoid floating-point money. Generation is deterministic (`setseed`, md5-derived ids) with timestamps relative to seeding time, and merchants whose id is divisible by 17 fail about a quarter of their payments, so failure-rate questions have a clear answer. `docs/` contains a data dictionary and two runbooks for RAG.
