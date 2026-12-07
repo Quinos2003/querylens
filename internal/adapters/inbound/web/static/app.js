@@ -73,7 +73,9 @@ async function post(path, body) {
   let data = null;
   try { data = await resp.json(); } catch { /* non-JSON error page */ }
   if (resp.status === 429) {
-    throw new Error((data && data.error) || "Too many requests. Wait a few seconds and try again.");
+    const wait = parseInt(resp.headers.get("Retry-After") || "", 10);
+    if (wait > 0) throw new Error("You're going a bit fast. Try again in " + wait + (wait === 1 ? " second." : " seconds."));
+    throw new Error((data && data.error) || "Too many requests. Wait a little and try again.");
   }
   if (!resp.ok) {
     throw new Error((data && data.error) || "The server returned an error (" + resp.status + ").");
@@ -112,9 +114,9 @@ function renderVerdict(v) {
     verdict.className = "verdict ok";
     const parts = [];
     if (typeof v.est_cost === "number") parts.push("Estimated cost " + v.est_cost.toLocaleString());
-    if (v.warnings && v.warnings.length) parts.push(v.warnings.join("; "));
-    parts.push("ran under a read-only role");
-    detail.textContent = parts.join(". ") + ".";
+    for (const w of v.warnings || []) parts.push(w);
+    parts.push("Ran under a read-only role");
+    detail.textContent = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(". ") + ".";
   } else if (v.rejection) {
     verdict.textContent = "Blocked: " + v.rejection.code.replace(/_/g, " ");
     verdict.className = "verdict bad";
@@ -126,9 +128,17 @@ function renderVerdict(v) {
   }
 }
 
+const DECIMAL = /^-?\d+\.\d+$/;
+
 function cell(value) {
   if (value === null || value === undefined) return el("td", "null", "null");
   if (typeof value === "number") return el("td", value.toLocaleString(), "num");
+  // Postgres numerics arrive as exact strings; show two decimals and keep the full value on hover.
+  if (typeof value === "string" && DECIMAL.test(value)) {
+    const td = el("td", Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 }), "num");
+    td.title = value;
+    return td;
+  }
   if (typeof value === "object") return el("td", JSON.stringify(value));
   return el("td", String(value));
 }
@@ -156,7 +166,7 @@ function renderRows(result) {
 
 async function ask(question) {
   question = question.trim();
-  if (!question) { showError("Type a question about the payments data first."); return; }
+  if (!question) { resetOutput(); showError("Type a question about the payments data first."); return; }
   resetOutput();
   setBusy(true, "Finding tables and writing SQL...");
   try {
@@ -177,7 +187,7 @@ async function ask(question) {
 
 async function run(sql) {
   sql = sql.trim();
-  if (!sql) { showError("Type some SQL to run first."); return; }
+  if (!sql) { resetOutput(); showError("Type some SQL to run first."); return; }
   resetOutput();
   setBusy(true, "Checking and running...");
   try {
