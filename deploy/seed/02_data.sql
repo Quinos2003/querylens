@@ -145,27 +145,49 @@ FROM (
     FROM generate_series(1, 8000) g
 ) s;
 
--- Each mandate gets several debit cycles; a cycle retries up to 4 attempts and stops at the first success.
-WITH cycles AS (
-    SELECT m.id AS mandate_id, m.max_amount_paise, c,
+-- Each mandate gets up to 4 monthly debit cycles. Per cycle:
+--   ~1.5% the merchant notified late: one attempt, FAILED with UM2, executed under 24 hours after notified_at
+--   ~78%  the first attempt succeeds
+--   ~16%  one to three retryable failures (U30, U67, U28), then success
+--   ~4.5% the cycle fails for good: retryable failures, then a non-retryable decline (Z9, UM1, UM3, UM4),
+--         or four retryable failures that exhaust the attempts
+-- The draws are MATERIALIZED: Postgres otherwise inlines random() and re-rolls it in every CASE branch.
+WITH cycles AS MATERIALIZED (
+    SELECT m.id AS mandate_id, c,
            m.created_at + c * interval '30 days' AS due_at,
-           CASE WHEN r < 0.85 THEN 0 WHEN r < 0.93 THEN 1 WHEN r < 0.97 THEN 2 WHEN r < 0.99 THEN 3 ELSE 4 END AS fails,
+           random() AS r_outcome,
+           random() AS r_attempts,
            greatest(100, (m.max_amount_paise * (0.3 + random() * 0.7))::bigint) AS amount
     FROM mandates m
     CROSS JOIN LATERAL generate_series(1, 4) c
-    CROSS JOIN LATERAL (SELECT random() + c * 0 AS r) rr
     WHERE m.created_at + c * interval '30 days' < now()
+), planned AS MATERIALIZED (
+    SELECT cy.*,
+           CASE WHEN r_outcome < 0.015 THEN 'late'
+                WHEN r_outcome < 0.795 THEN 'ok'
+                WHEN r_outcome < 0.955 THEN 'retried'
+                ELSE 'failed' END AS outcome,
+           CASE WHEN r_outcome < 0.795 THEN 1
+                WHEN r_outcome < 0.955 THEN 2 + floor(r_attempts * 3)::int
+                ELSE 1 + floor(r_attempts * 4)::int END AS attempts
+    FROM cycles cy
 )
 INSERT INTO mandate_executions (id, mandate_id, attempt, amount_paise, status, failure_code, notified_at, executed_at)
-SELECT md5('exec' || cy.mandate_id || cy.c || a)::uuid,
-       cy.mandate_id,
+SELECT md5('exec' || p.mandate_id || p.c || a)::uuid,
+       p.mandate_id,
        a,
-       cy.amount,
-       CASE WHEN a <= cy.fails THEN 'FAILED' ELSE 'SUCCESS' END,
-       CASE WHEN a <= cy.fails THEN (ARRAY['Z9','Z9','Z9','U30','U30','UM2','UM1','U67','U28','UM3'])[1 + floor(random() * 10)::int] END,
-       cy.due_at - interval '26 hours',
-       cy.due_at + (a - 1) * interval '1 day'
-FROM cycles cy
-CROSS JOIN LATERAL generate_series(1, least(cy.fails + 1, 4)) a;
+       p.amount,
+       CASE WHEN p.outcome IN ('late', 'failed') OR a < p.attempts THEN 'FAILED' ELSE 'SUCCESS' END,
+       CASE WHEN p.outcome = 'late' THEN 'UM2'
+            WHEN p.outcome = 'ok' THEN NULL
+            WHEN a < p.attempts THEN (ARRAY['U30','U30','U67','U28'])[1 + floor(random() * 4)::int]
+            WHEN p.outcome = 'retried' THEN NULL
+            WHEN a = 4 THEN (ARRAY['U30','U67','U28'])[1 + floor(random() * 3)::int]
+            ELSE (ARRAY['Z9','Z9','Z9','UM1','UM3','UM4'])[1 + floor(random() * 6)::int] END,
+       CASE WHEN p.outcome = 'late' THEN p.due_at - interval '1 hour' - random() * interval '20 hours'
+            ELSE p.due_at - interval '26 hours' END,
+       p.due_at + (a - 1) * interval '1 day'
+FROM planned p
+CROSS JOIN LATERAL generate_series(1, p.attempts) a;
 
 ANALYZE;
