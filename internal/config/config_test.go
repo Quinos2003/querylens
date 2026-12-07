@@ -139,9 +139,13 @@ func TestHTTPSecuritySettings(t *testing.T) {
 	t.Setenv("QUERYLENS_API_KEYS", " Key-One-0123456789abcdef ,, key-two-0123456789abcdef ")
 	t.Setenv("QUERYLENS_TRUST_PROXY", "true")
 	t.Setenv("QUERYLENS_GENERATE_DAILY_CAP", "0")
+	if !c.Playground {
+		t.Fatal("playground should default to on")
+	}
+	t.Setenv("QUERYLENS_PLAYGROUND", "false")
 	t.Setenv("QUERYLENS_CLIENT_IP_HEADER", " CF-Connecting-IP ")
 	t.Setenv("QUERYLENS_TRUSTED_HOPS", "3")
-	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 || c.ClientIPHeader != "CF-Connecting-IP" || c.TrustedHops != 3 {
+	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || c.Playground || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 || c.ClientIPHeader != "CF-Connecting-IP" || c.TrustedHops != 3 {
 		t.Fatalf("explicit: keys=%q %+v %v", c.APIKeys, c, err)
 	}
 	t.Setenv("QUERYLENS_TRUSTED_HOPS", "0")
