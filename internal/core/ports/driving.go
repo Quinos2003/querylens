@@ -22,7 +22,9 @@ type SQLService interface {
 type GenerateResult struct {
 	Generated domain.GeneratedSQL
 	Validated *domain.ValidatedQuery
-	// Rejection is set when the final attempt still failed the guard.
+	// Plan is the planner estimate for Validated; set whenever Validated is.
+	Plan *domain.Plan
+	// Rejection is set when the final attempt still failed the guard, the planner or the cost limit.
 	Rejection *domain.RejectError
 }
 
