@@ -46,6 +46,8 @@ type Config struct {
 	RateLimitPerMin  int
 	RateLimitBurst   int
 	GenerateDailyCap int
+	// Playground serves the public web page at / on the HTTP transport.
+	Playground bool
 }
 
 func Load() (Config, error) {
@@ -122,6 +124,9 @@ func Load() (Config, error) {
 	}
 	if c.GenerateDailyCap, err = strconv.Atoi(getenv("QUERYLENS_GENERATE_DAILY_CAP", "200")); err != nil || c.GenerateDailyCap < 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_GENERATE_DAILY_CAP must be 0 (unlimited) or a positive integer"))
+	}
+	if c.Playground, err = strconv.ParseBool(getenv("QUERYLENS_PLAYGROUND", "true")); err != nil {
+		errs = append(errs, fmt.Errorf("QUERYLENS_PLAYGROUND must be true or false"))
 	}
 	for _, k := range c.APIKeys {
 		if len(k) < 20 {
