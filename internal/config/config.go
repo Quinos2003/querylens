@@ -22,8 +22,10 @@ type Config struct {
 	EmbedProvider string
 	EmbedModel    string
 	EmbedDim      int
-	OpenAIKey     string
-	OllamaHost    string
+	// EmbedBaseURL and EmbedAPIKey point the openai provider at any OpenAI-compatible embeddings API (e.g. Gemini).
+	EmbedBaseURL string
+	EmbedAPIKey  string
+	OllamaHost   string
 
 	// LLMProvider picks the SQL generator: openai-compat (any OpenAI-style chat API), anthropic, or none.
 	LLMProvider  string
@@ -44,7 +46,8 @@ func Load() (Config, error) {
 		AllowedTables: splitList(getenv("QUERYLENS_ALLOWED_TABLES", "public.*")),
 		EmbedProvider: getenv("QUERYLENS_EMBED_PROVIDER", "openai"),
 		EmbedModel:    getenv("QUERYLENS_EMBED_MODEL", "text-embedding-3-small"),
-		OpenAIKey:     os.Getenv("OPENAI_API_KEY"),
+		EmbedBaseURL:  getenv("QUERYLENS_EMBED_BASE_URL", "https://api.openai.com/v1"),
+		EmbedAPIKey:   getenv("QUERYLENS_EMBED_API_KEY", os.Getenv("OPENAI_API_KEY")),
 		OllamaHost:    getenv("OLLAMA_HOST", "http://localhost:11434"),
 		LLMProvider:   getenv("QUERYLENS_LLM_PROVIDER", "openai-compat"),
 		LLMBaseURL:    getenv("QUERYLENS_LLM_BASE_URL", "http://localhost:11434/v1"),
@@ -78,14 +81,18 @@ func Load() (Config, error) {
 		errs = append(errs, errors.New("QUERYLENS_DATA_DSN is required"))
 	}
 	switch c.EmbedProvider {
-	case "openai", "ollama", "fake":
+	case "openai":
+		if !isHTTPURL(c.EmbedBaseURL) {
+			errs = append(errs, fmt.Errorf("QUERYLENS_EMBED_BASE_URL must be an http(s) URL such as https://api.openai.com/v1 when QUERYLENS_EMBED_PROVIDER=openai, got %q", c.EmbedBaseURL))
+		}
+	case "ollama", "fake":
 	default:
 		errs = append(errs, fmt.Errorf("QUERYLENS_EMBED_PROVIDER must be openai, ollama or fake, got %q", c.EmbedProvider))
 	}
 	switch c.LLMProvider {
 	case "openai-compat":
 		c.LLMModel = getenv("QUERYLENS_LLM_MODEL", "qwen2.5-coder:7b")
-		if u, err := url.Parse(c.LLMBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		if !isHTTPURL(c.LLMBaseURL) {
 			errs = append(errs, fmt.Errorf("QUERYLENS_LLM_BASE_URL must be an http(s) URL such as http://localhost:11434/v1 when QUERYLENS_LLM_PROVIDER=openai-compat, got %q", c.LLMBaseURL))
 		}
 	case "anthropic":
@@ -100,6 +107,11 @@ func Load() (Config, error) {
 		errs = append(errs, fmt.Errorf("QUERYLENS_TRANSPORT must be stdio or http, got %q", c.Transport))
 	}
 	return c, errors.Join(errs...)
+}
+
+func isHTTPURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 func getenv(k, def string) string {
