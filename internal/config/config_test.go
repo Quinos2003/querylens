@@ -52,6 +52,28 @@ func TestLLMModelDefaultFollowsProvider(t *testing.T) {
 	}
 }
 
+func TestOpenAICompatNeedsHTTPBaseURL(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	t.Setenv("QUERYLENS_LLM_PROVIDER", "openai-compat")
+	for _, bad := range []string{"localhost:11434/v1", "ftp://host/v1", "https://"} {
+		t.Setenv("QUERYLENS_LLM_BASE_URL", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_LLM_BASE_URL") {
+			t.Errorf("%q: err = %v", bad, err)
+		}
+	}
+	t.Setenv("QUERYLENS_LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
+	if _, err := Load(); err != nil {
+		t.Fatalf("valid URL rejected: %v", err)
+	}
+	t.Setenv("QUERYLENS_LLM_PROVIDER", "none")
+	t.Setenv("QUERYLENS_LLM_BASE_URL", "nonsense")
+	if _, err := Load(); err != nil {
+		t.Fatalf("base URL must only matter for openai-compat: %v", err)
+	}
+}
+
 func TestLoadCollectsAllErrors(t *testing.T) {
 	t.Setenv("QUERYLENS_META_DSN", "")
 	t.Setenv("QUERYLENS_DATA_DSN", "")
