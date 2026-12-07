@@ -93,7 +93,7 @@ func (a *App) Close() {
 func newEmbedder(cfg config.Config) (ports.Embedder, error) {
 	switch cfg.EmbedProvider {
 	case "openai":
-		return openai.New(cfg.OpenAIKey, cfg.EmbedModel, cfg.EmbedDim)
+		return openai.New(cfg.EmbedAPIKey, cfg.EmbedModel, cfg.EmbedDim, openai.WithBaseURL(cfg.EmbedBaseURL))
 	case "ollama":
 		return ollama.New(cfg.OllamaHost, cfg.EmbedModel, cfg.EmbedDim), nil
 	case "fake":

@@ -9,10 +9,14 @@ import (
 	"io"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 )
 
 const defaultBaseURL = "https://api.openai.com/v1"
+
+// maxBatch stays at 100 because Gemini's OpenAI-compatible endpoint rejects larger embedding batches.
+const maxBatch = 100
 
 type Embedder struct {
 	apiKey    string
@@ -25,13 +29,13 @@ type Embedder struct {
 
 type Option func(*Embedder)
 
-func WithBaseURL(u string) Option { return func(e *Embedder) { e.baseURL = u } }
+func WithBaseURL(u string) Option { return func(e *Embedder) { e.baseURL = strings.TrimRight(u, "/") } }
 
 func New(apiKey, model string, dim int, opts ...Option) (*Embedder, error) {
 	if apiKey == "" {
-		return nil, fmt.Errorf("openai: OPENAI_API_KEY is required")
+		return nil, fmt.Errorf("openai: an API key is required (QUERYLENS_EMBED_API_KEY or OPENAI_API_KEY)")
 	}
-	e := &Embedder{apiKey: apiKey, model: model, dim: dim, baseURL: defaultBaseURL, batchSize: 256, http: &http.Client{Timeout: 60 * time.Second}}
+	e := &Embedder{apiKey: apiKey, model: model, dim: dim, baseURL: defaultBaseURL, batchSize: maxBatch, http: &http.Client{Timeout: 60 * time.Second}}
 	for _, o := range opts {
 		o(e)
 	}
