@@ -10,6 +10,10 @@ querylens is an [MCP](https://modelcontextprotocol.io) server, written in Go, th
 
 The interesting engineering is in the last part. Generating SQL is easy. Running model-written SQL against real data without regretting it is not.
 
+The HTTP transport also serves a small web playground: ask a question and see the tables retrieval picked, the SQL, the safety verdict and the rows. A row of attack examples shows the guard blocking them.
+
+![querylens playground](docs/playground.png)
+
 ---
 
 ## Contents
@@ -26,6 +30,7 @@ The interesting engineering is in the last part. Generating SQL is easy. Running
 - [Configuration](#configuration)
 - [Quickstart](#quickstart)
 - [Connecting an MCP client](#connecting-an-mcp-client)
+- [Deploy your own](#deploy-your-own)
 - [Sample dataset](#sample-dataset)
 - [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
@@ -53,7 +58,8 @@ querylens addresses each:
 
 ## Features
 
-- MCP server over **stdio** (local clients) and **streamable HTTP** (remote clients)
+- MCP server over **stdio** (local clients) and **streamable HTTP** (remote clients), with bearer keys, rate limits and a daily LLM budget for public hosting
+- Web playground showing retrieval, generated SQL, the safety verdict and rows, with attack examples
 - Schema introspection from `information_schema` and `pg_catalog`, including comments, foreign keys and sample values
 - Embeddings via **OpenAI** (`text-embedding-3-small`) or **Ollama** (fully local, e.g. `nomic-embed-text`)
 - Vector storage and HNSW search via **pgvector**
@@ -364,6 +370,8 @@ querylens/
 │   ├── adapters/
 │   │   ├── inbound/
 │   │   │   ├── mcp/               # MCP tool handlers: decode, call a service, encode
+│   │   │   ├── web/               # playground page (go:embed) and its JSON API
+│   │   │   ├── httpguard/         # bearer keys, rate limits, daily generate cap, body limits
 │   │   │   └── cli/               # indexer commands, docs directory reader
 │   │   └── outbound/
 │   │       ├── postgres/          # pools, migrations, introspector, pgvector indexes, executor, planner, audit
@@ -379,7 +387,9 @@ querylens/
 │   └── config/                    # env config + validation
 ├── deploy/
 │   ├── docker-compose.yml         # postgres + pgvector, optional ollama profile
-│   └── seed/                      # synthetic UPI payments dataset + read-only role
+│   └── seed/                      # synthetic UPI payments dataset + read-only role (embedded for `querylens-index seed`)
+├── Dockerfile                     # cgo build, distroless runtime, non-root
+├── render.yaml                    # Render blueprint for the hosted demo
 ├── docs/                          # sample documents ingested for RAG
 ├── Makefile
 └── README.md
@@ -464,7 +474,8 @@ cp .env.example .env            # fill in API keys
 make up                         # postgres + pgvector, seeded sample data, read-only role
 make migrate                    # create the querylens schema (the server also does this on start)
 make index                      # embed schema + sync ./docs
-make run                        # MCP server on stdio; make run-http for streamable HTTP
+make run                        # MCP server on stdio
+make run-http                   # streamable HTTP at /mcp, playground at http://127.0.0.1:8080
 ```
 
 Fully free and local, no API keys (Ollama for both embeddings and SQL generation):
@@ -530,6 +541,78 @@ Claude Desktop (`claude_desktop_config.json`):
 This is the free local setup. For Claude instead, set `QUERYLENS_LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`; for a hosted OpenAI-compatible provider, set its base URL, `QUERYLENS_LLM_API_KEY` and model.
 
 Then ask: *"Which merchants had the highest payment failure rate last week, and what were the top failure codes?"*
+
+---
+
+## Deploy your own
+
+A public demo fits on free tiers: **Neon** for Postgres with pgvector, **Render** for the Go service from this repo's Dockerfile, and **Gemini** for both embeddings and SQL generation through its OpenAI-compatible endpoint. Free-tier limits change often, so check the current limits for each before relying on them. Expect cold starts: Render's free web services sleep when idle, and Neon's free compute suspends.
+
+### 1. Gemini key
+
+Create an API key in Google AI Studio with a personal account. One key covers both settings below. On the free tier Google may use prompts to improve its models; querylens sends the question and the schema of the synthetic dataset, so do not point a free-tier deployment at real data.
+
+Pick the models from those your key can list:
+
+```bash
+curl -s -H "Authorization: Bearer $GEMINI_KEY" https://generativelanguage.googleapis.com/v1beta/openai/models
+```
+
+Use an embedding model that supports reduced output dimensions (querylens sends `dimensions: 768`, and pgvector's HNSW index takes at most 2,000) and the current Flash chat model for SQL. If the embedding endpoint ignores the requested size, startup fails with a clear dimension mismatch instead of storing bad vectors.
+
+### 2. Neon database
+
+1. Create a Neon project. Use the **direct** connection string (host without `-pooler`) everywhere below.
+2. Load the sample dataset and create the read-only role. `seed` refuses to touch a database that already has the sample tables unless you pass `--force`:
+
+```bash
+export QUERYLENS_RO_PASSWORD="$(openssl rand -base64 24)"   # keep it, you need it for the data DSN
+go run ./cmd/querylens-index seed --dsn "postgresql://<owner>:<password>@<host>/<db>?sslmode=require"
+```
+
+The same works from the Docker image (`docker build -t querylens .`; behind a TLS-intercepting proxy add `--secret id=extra_ca,src=<ca-bundle.pem>`):
+
+```bash
+docker run --rm -e QUERYLENS_RO_PASSWORD --entrypoint /app/querylens-index querylens seed --dsn "postgresql://..."
+```
+
+3. Build the indexes once, from your machine, with the hosted settings:
+
+```bash
+export QUERYLENS_META_DSN="postgresql://<owner>:<password>@<host>/<db>?sslmode=require"
+export QUERYLENS_DATA_DSN="postgresql://querylens_ro:$QUERYLENS_RO_PASSWORD@<host>/<db>?sslmode=require"
+export QUERYLENS_EMBED_PROVIDER=openai
+export QUERYLENS_EMBED_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+export QUERYLENS_EMBED_MODEL=<embedding model>  QUERYLENS_EMBED_DIM=768  QUERYLENS_EMBED_API_KEY=$GEMINI_KEY
+export QUERYLENS_LLM_PROVIDER=none
+go run ./cmd/querylens-index all
+```
+
+### 3. Render service
+
+1. In Render, create a **Blueprint** from your fork; it reads `render.yaml`.
+2. Fill in the prompted values:
+
+| Variable | Value |
+|---|---|
+| `QUERYLENS_META_DSN` | owner DSN from step 2 |
+| `QUERYLENS_DATA_DSN` | `querylens_ro` DSN from step 2 |
+| `QUERYLENS_API_KEYS` | one or more keys for MCP clients, e.g. `openssl rand -hex 24` each |
+| `QUERYLENS_EMBED_MODEL` / `QUERYLENS_LLM_MODEL` | the models picked in step 1 |
+| `QUERYLENS_EMBED_API_KEY` / `QUERYLENS_LLM_API_KEY` | your Gemini key |
+
+3. Deploy. `GET /healthz` returns `ok` when the service is up; the playground is at the service URL.
+
+The blueprint already sets HTTP transport on `0.0.0.0:8080`, proxy-aware rate limits and a daily `generate_sql` cap of 200 to stay inside a free quota. The service refuses to start on a public address without `QUERYLENS_API_KEYS`.
+
+### 4. Connect Claude Code to the hosted server
+
+```bash
+claude mcp add --transport http querylens https://<your-service>.onrender.com/mcp \
+  --header "Authorization: Bearer <one of QUERYLENS_API_KEYS>"
+```
+
+Anyone can use the playground without a key; MCP access needs one. Rotate a key by changing `QUERYLENS_API_KEYS` and redeploying.
 
 ---
 
