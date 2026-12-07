@@ -171,7 +171,7 @@ func (s *SQL) ExplainQuery(ctx context.Context, sql string) (ports.ExplainResult
 	}
 	plan, err := s.planner.Explain(ctx, v.SQL)
 	if err != nil {
-		s.record(ctx, domain.AuditRecord{Tool: "explain_query", SQL: v.SQL, Status: domain.AuditError, RejectReason: err.Error(), Duration: time.Since(start)})
+		s.recordReject(ctx, "explain_query", v.SQL, err, start)
 		return ports.ExplainResult{}, err
 	}
 	if plan.TotalCost > s.cfg.MaxCost {
@@ -195,7 +195,7 @@ func (s *SQL) RunQuery(ctx context.Context, sql string, maxRows int) (domain.Que
 	}
 	plan, err := s.planner.Explain(ctx, v.SQL)
 	if err != nil {
-		s.record(ctx, domain.AuditRecord{Tool: "run_query", SQL: v.SQL, Status: domain.AuditError, RejectReason: err.Error(), Duration: time.Since(start)})
+		s.recordReject(ctx, "run_query", v.SQL, err, start)
 		return domain.QueryResult{}, err
 	}
 	cost := plan.TotalCost

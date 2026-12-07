@@ -175,6 +175,18 @@ func TestGenerateSQLReturnsFinalRejection(t *testing.T) {
 	}
 }
 
+func TestRunQueryPlannerRejectIsAuditedAsRejected(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	f.plan.fail = unknownColumn
+	_, err := f.svc.RunQuery(context.Background(), "SELECT merchant_id FROM refunds", 10)
+	if rej, ok := domain.AsReject(err); !ok || rej.Code != domain.RejectInvalidQuery {
+		t.Fatalf("err = %v", err)
+	}
+	if a := lastAudit(t, f.audit); a.Status != domain.AuditRejected || len(f.exec.seen) != 0 {
+		t.Fatalf("audit = %+v, executed = %v", a, f.exec.seen)
+	}
+}
+
 func unknownColumn(sql string) error {
 	if strings.Contains(sql, "merchant_id") {
 		return domain.Reject(domain.RejectInvalidQuery, `column r.merchant_id does not exist (SQLSTATE 42703)`)
