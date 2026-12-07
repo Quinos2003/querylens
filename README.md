@@ -169,7 +169,9 @@ sequenceDiagram
     Q->>L: prompt(question, schemas, examples)
     L-->>Q: SQL + reasoning
     Q->>Q: sqlguard.Validate (parse, allowlist, limit)
-    Q-->>U: SQL, tables used, warnings
+    Q->>D: EXPLAIN (plan + cost, nothing executes)
+    Note over Q,L: guard, planner or cost failure is fed back to the LLM for a retry
+    Q-->>U: SQL, tables used, estimated cost, warnings
 
     U->>Q: run_query(sql)
     Q->>Q: sqlguard.Validate again (never trust input)
@@ -192,7 +194,7 @@ sequenceDiagram
 | `search_tables` | `query`, `limit` (default 5) | Ranked tables with description and similarity score | None |
 | `get_schema` | `tables[]` | Columns, types, nullability, comments, PK/FK, sample values | None |
 | `search_docs` | `query`, `limit` | Ranked document chunks with source and score | None |
-| `generate_sql` | `question`, optional `tables[]` | SQL, tables referenced, explanation, validation warnings | One LLM call |
+| `generate_sql` | `question`, optional `tables[]` | SQL, tables referenced, explanation, `valid`, estimated cost, warnings or rejection | One or two LLM calls, `EXPLAIN` only |
 | `validate_sql` | `sql` | Pass/fail, normalised SQL, reasons | None |
 | `explain_query` | `sql` | Validated SQL + Postgres plan with estimated cost and rows | `EXPLAIN` only, no execution |
 | `run_query` | `sql`, optional `max_rows` | Columns, rows, row count, truncated flag, duration | Read-only execution, audit row |
@@ -296,6 +298,10 @@ Every SQL string from `generate_sql`, `validate_sql`, `explain_query` and `run_q
 | 7 | No blocked functions | Deny `pg_sleep`, `pg_read_file`, `dblink*`, `lo_*`, `pg_terminate_backend`, `set_config`, `*_to_xml` (runs arbitrary SQL), sequence functions, etc. |
 | 8 | Bounded result | Add `LIMIT max_rows` if absent; replace a larger, non-constant, `ALL` or `WITH TIES` limit |
 | 9 | Cost gate | `EXPLAIN (FORMAT JSON)` on the rewritten SQL; reject if `Total Cost > QUERYLENS_MAX_COST` |
+
+Errors Postgres raises while planning (unknown column or table, type mismatch: SQLSTATE classes 42 and 22) are returned as an `invalid_query` rejection rather than an internal error, so the caller can correct the SQL.
+
+`generate_sql` runs the guard, the plan and the cost gate on every attempt, without executing. If any of them fails, the exact reason (for example `column r.merchant_id does not exist`) goes back to the model for one retry. `valid: true` therefore means the SQL is safe, refers only to real columns, and is within the cost budget. `run_query` still repeats every check, since its input is untrusted.
 
 The cost gate sees the query after the LIMIT rewrite, so a large join Postgres can stop after `max_rows` rows passes, while an aggregate that must read everything does not. That is the intended behaviour: it estimates the work that will actually run.
 
