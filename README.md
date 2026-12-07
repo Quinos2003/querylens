@@ -432,6 +432,7 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_TRUST_PROXY` | `false` | Use the right-most `X-Forwarded-For` entry as the client IP for rate limiting. Enable only behind a proxy you control (e.g. Render) |
 | `QUERYLENS_RATE_LIMIT_PER_MIN` | `30` | Requests per minute per API key and per client IP, when keys are set |
 | `QUERYLENS_RATE_LIMIT_BURST` | `10` | Burst allowance for the same limits |
+| `QUERYLENS_PLAYGROUND` | `true` | Serve the public web playground at `/` on the HTTP transport. Its API at `/api/` is anonymous and always rate limited per client IP |
 | `QUERYLENS_GENERATE_DAILY_CAP` | `200` | `generate_sql` calls per UTC day on the HTTP transport, to protect a free LLM quota. `0` means unlimited |
 
 `QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means `DROP SCHEMA querylens CASCADE` and re-indexing; querylens refuses to start with a mismatched model or dimension.

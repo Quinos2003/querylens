@@ -1,6 +1,8 @@
 package main
 
 import (
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -8,6 +10,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/Quinos2003/querylens/internal/adapters/inbound/web"
 	"github.com/Quinos2003/querylens/internal/config"
 )
 
@@ -17,7 +20,7 @@ func testServer(t *testing.T, keys []string) *httptest.Server {
 	t.Helper()
 	cfg := config.Config{APIKeys: keys, RateLimitPerMin: 60, RateLimitBurst: 3}
 	mcp := sdk.NewServer(&sdk.Implementation{Name: "t", Version: "0"}, nil)
-	s := httptest.NewServer(newHTTPServer(cfg, mcp).Handler)
+	s := httptest.NewServer(newHTTPServer(cfg, mcp, nil).Handler)
 	t.Cleanup(s.Close)
 	return s
 }
@@ -85,5 +88,37 @@ func TestLoopbackWithoutKeysIsOpen(t *testing.T) {
 	s := testServer(t, nil)
 	if resp := initialize(t, s.URL, "", ""); resp.StatusCode != 200 {
 		t.Fatalf("keyless local server: %d", resp.StatusCode)
+	}
+}
+
+func TestPlaygroundMountedAndLimitedPerIP(t *testing.T) {
+	cfg := config.Config{APIKeys: []string{testKey}, RateLimitPerMin: 60, RateLimitBurst: 2}
+	api := web.NewAPI(web.Services{}, 10, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s := httptest.NewServer(newHTTPServer(cfg, sdk.NewServer(&sdk.Implementation{Name: "t", Version: "0"}, nil), api).Handler)
+	defer s.Close()
+	resp, err := http.Get(s.URL + "/")
+	if err != nil || resp.StatusCode != 200 || resp.Header.Get("Content-Security-Policy") == "" {
+		t.Fatalf("page: %v %v", resp, err)
+	}
+	resp.Body.Close()
+	var codes []int
+	for range 3 {
+		r, err := http.Post(s.URL+"/api/ask", "application/json", strings.NewReader(`{"question":""}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		codes = append(codes, r.StatusCode)
+	}
+	if codes[0] != 400 || codes[2] != 429 {
+		t.Fatalf("codes = %v", codes)
+	}
+}
+
+func TestPlaygroundOffByNil(t *testing.T) {
+	s := testServer(t, []string{testKey})
+	resp, err := http.Get(s.URL + "/")
+	if err != nil || resp.StatusCode != 404 {
+		t.Fatalf("page served with playground off: %v %v", resp, err)
 	}
 }

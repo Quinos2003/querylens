@@ -16,11 +16,15 @@ import (
 
 	"github.com/Quinos2003/querylens/internal/adapters/inbound/httpguard"
 	"github.com/Quinos2003/querylens/internal/adapters/inbound/mcp"
+	"github.com/Quinos2003/querylens/internal/adapters/inbound/web"
 	"github.com/Quinos2003/querylens/internal/app"
 	"github.com/Quinos2003/querylens/internal/config"
 )
 
 var version = "dev"
+
+// playgroundRows keeps anonymous responses small; MCP clients still get QUERYLENS_MAX_ROWS.
+const playgroundRows = 50
 
 func main() {
 	// stdout carries the MCP protocol on stdio, so logs go to stderr.
@@ -52,14 +56,18 @@ func run(log *slog.Logger) error {
 
 	sql := httpguard.CapGenerate(a.SQL, httpguard.NewDailyCap(cfg.GenerateDailyCap))
 	server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: sql}, version)
-	srv := newHTTPServer(cfg, server)
+	var playground *web.API
+	if cfg.Playground {
+		playground = web.NewAPI(web.Services{Retrieval: a.Retrieval, SQL: sql}, playgroundRows, log)
+	}
+	srv := newHTTPServer(cfg, server, playground)
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		srv.Shutdown(shutdown)
 	}()
-	log.Info("serving MCP over streamable HTTP", "addr", cfg.HTTPAddr, "path", "/mcp", "auth", len(cfg.APIKeys) > 0)
+	log.Info("serving MCP over streamable HTTP", "addr", cfg.HTTPAddr, "path", "/mcp", "auth", len(cfg.APIKeys) > 0, "playground", cfg.Playground)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
