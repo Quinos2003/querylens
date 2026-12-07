@@ -14,6 +14,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/Quinos2003/querylens/internal/adapters/inbound/httpguard"
 	"github.com/Quinos2003/querylens/internal/adapters/inbound/mcp"
 	"github.com/Quinos2003/querylens/internal/app"
 	"github.com/Quinos2003/querylens/internal/config"
@@ -43,22 +44,22 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer a.Close()
-	server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: a.SQL}, version)
-
 	if cfg.Transport == "stdio" {
+		server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: a.SQL}, version)
 		log.Info("serving MCP over stdio")
 		return server.Run(ctx, &sdk.StdioTransport{})
 	}
 
-	handler := sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return server }, nil)
-	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	sql := httpguard.CapGenerate(a.SQL, httpguard.NewDailyCap(cfg.GenerateDailyCap))
+	server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: sql}, version)
+	srv := newHTTPServer(cfg, server)
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		srv.Shutdown(shutdown)
 	}()
-	log.Info("serving MCP over streamable HTTP", "addr", cfg.HTTPAddr)
+	log.Info("serving MCP over streamable HTTP", "addr", cfg.HTTPAddr, "path", "/mcp", "auth", len(cfg.APIKeys) > 0)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
