@@ -52,6 +52,7 @@ func (fakeSQL) GenerateSQL(_ context.Context, q string, _ []string) (ports.Gener
 	return ports.GenerateResult{
 		Generated: domain.GeneratedSQL{SQL: "SELECT 1", Explanation: "one"},
 		Validated: &domain.ValidatedQuery{SQL: "SELECT 1 LIMIT 200", Warnings: []string{"added LIMIT 200"}},
+		Plan:      &domain.Plan{TotalCost: 12.5},
 	}, nil
 }
 
@@ -172,7 +173,7 @@ func TestGetSchemaPartialResultCarriesWarning(t *testing.T) {
 func TestGenerateSQL(t *testing.T) {
 	cs, _ := connect(t)
 	out, _ := call(t, cs, "generate_sql", map[string]any{"question": "how many"})
-	if out["sql"] != "SELECT 1 LIMIT 200" || out["valid"] != true {
+	if out["sql"] != "SELECT 1 LIMIT 200" || out["valid"] != true || out["estimated_cost"] != 12.5 {
 		t.Fatalf("out = %v", out)
 	}
 	out, res := call(t, cs, "generate_sql", map[string]any{"question": "delete please"})

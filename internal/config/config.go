@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -84,6 +85,9 @@ func Load() (Config, error) {
 	switch c.LLMProvider {
 	case "openai-compat":
 		c.LLMModel = getenv("QUERYLENS_LLM_MODEL", "qwen2.5-coder:7b")
+		if u, err := url.Parse(c.LLMBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, fmt.Errorf("QUERYLENS_LLM_BASE_URL must be an http(s) URL such as http://localhost:11434/v1 when QUERYLENS_LLM_PROVIDER=openai-compat, got %q", c.LLMBaseURL))
+		}
 	case "anthropic":
 		c.LLMModel = getenv("QUERYLENS_LLM_MODEL", "claude-sonnet-5")
 	case "none":

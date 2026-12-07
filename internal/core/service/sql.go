@@ -15,7 +15,7 @@ import (
 type SQLConfig struct {
 	MaxRows int
 	MaxCost float64
-	// GenerateAttempts bounds how many times a guard rejection is fed back to the generator.
+	// GenerateAttempts bounds how many generator calls one generate_sql may make, retries included.
 	GenerateAttempts int
 	ContextTables    int
 	ContextDocs      int
@@ -52,7 +52,8 @@ func NewSQL(cfg SQLConfig, g ports.QueryGuard, p ports.QueryPlanner, x ports.Que
 }
 
 // GenerateSQL grounds the question in retrieved schemas and docs, asks the generator for SQL,
-// and validates it. A guard rejection or malformed output is fed back to the generator so it can correct itself.
+// and checks it with the guard and the planner. A rejection, planner error, excessive cost or malformed output
+// is fed back to the generator so it can correct itself.
 func (s *SQL) GenerateSQL(ctx context.Context, question string, tables []string) (ports.GenerateResult, error) {
 	question = strings.TrimSpace(question)
 	if question == "" {
@@ -85,22 +86,56 @@ func (s *SQL) GenerateSQL(ctx context.Context, question string, tables []string)
 			return ports.GenerateResult{}, fmt.Errorf("generate sql: %w", err)
 		}
 		res = ports.GenerateResult{Generated: gen}
-		v, err := s.guard.Validate(gen.SQL, s.cfg.MaxRows)
-		if err == nil {
-			res.Validated = &v
-			res.Generated.Tables = v.Tables
-			s.record(ctx, domain.AuditRecord{Tool: "generate_sql", Question: question, SQL: v.SQL, Status: domain.AuditOK})
-			return res, nil
-		}
-		rej, ok := domain.AsReject(err)
-		if !ok {
+		v, plan, rej, err := s.checkGenerated(ctx, gen.SQL)
+		if err != nil {
 			return ports.GenerateResult{}, err
+		}
+		if rej == nil {
+			res.Validated, res.Plan = &v, &plan
+			res.Generated.Tables = v.Tables
+			cost := plan.TotalCost
+			s.record(ctx, domain.AuditRecord{Tool: "generate_sql", Question: question, SQL: v.SQL, Status: domain.AuditOK, EstCost: &cost})
+			return res, nil
 		}
 		res.Rejection = rej
 		s.record(ctx, domain.AuditRecord{Tool: "generate_sql", Question: question, SQL: gen.SQL, Status: domain.AuditRejected, RejectReason: rej.Error()})
-		req.Feedback = fmt.Sprintf("Your previous SQL was rejected by the safety validator.\nSQL: %s\nReason: %s\nReturn a corrected query.", gen.SQL, rej.Error())
+		req.Feedback = generationFeedback(gen.SQL, rej)
 	}
 	return res, nil
+}
+
+// checkGenerated runs the same gates run_query would, without executing: guard, plan, cost.
+// A non-nil reject is correctable by the generator; a non-nil error is infrastructure.
+func (s *SQL) checkGenerated(ctx context.Context, sql string) (domain.ValidatedQuery, domain.Plan, *domain.RejectError, error) {
+	v, err := s.guard.Validate(sql, s.cfg.MaxRows)
+	if err != nil {
+		if rej, ok := domain.AsReject(err); ok {
+			return v, domain.Plan{}, rej, nil
+		}
+		return v, domain.Plan{}, nil, err
+	}
+	plan, err := s.planner.Explain(ctx, v.SQL)
+	if err != nil {
+		if rej, ok := domain.AsReject(err); ok {
+			return v, plan, rej, nil
+		}
+		return v, plan, nil, fmt.Errorf("plan generated sql: %w", err)
+	}
+	if plan.TotalCost > s.cfg.MaxCost {
+		return v, plan, domain.Reject(domain.RejectCost, "estimated cost %.0f exceeds the limit of %.0f; add filters or aggregate further", plan.TotalCost, s.cfg.MaxCost), nil
+	}
+	return v, plan, nil, nil
+}
+
+func generationFeedback(sql string, rej *domain.RejectError) string {
+	why := "was rejected by the safety validator"
+	switch rej.Code {
+	case domain.RejectInvalidQuery:
+		why = "failed when Postgres planned it; use only the tables and columns in the schema above"
+	case domain.RejectCost:
+		why = "is too expensive to run"
+	}
+	return fmt.Sprintf("Your previous SQL %s.\nSQL: %s\nReason: %s\nReturn a corrected query.", why, sql, rej.Error())
 }
 
 func (s *SQL) contextTables(ctx context.Context, question string, requested []string) ([]domain.Table, error) {
@@ -136,7 +171,7 @@ func (s *SQL) ExplainQuery(ctx context.Context, sql string) (ports.ExplainResult
 	}
 	plan, err := s.planner.Explain(ctx, v.SQL)
 	if err != nil {
-		s.record(ctx, domain.AuditRecord{Tool: "explain_query", SQL: v.SQL, Status: domain.AuditError, RejectReason: err.Error(), Duration: time.Since(start)})
+		s.recordReject(ctx, "explain_query", v.SQL, err, start)
 		return ports.ExplainResult{}, err
 	}
 	if plan.TotalCost > s.cfg.MaxCost {
@@ -160,7 +195,7 @@ func (s *SQL) RunQuery(ctx context.Context, sql string, maxRows int) (domain.Que
 	}
 	plan, err := s.planner.Explain(ctx, v.SQL)
 	if err != nil {
-		s.record(ctx, domain.AuditRecord{Tool: "run_query", SQL: v.SQL, Status: domain.AuditError, RejectReason: err.Error(), Duration: time.Since(start)})
+		s.recordReject(ctx, "run_query", v.SQL, err, start)
 		return domain.QueryResult{}, err
 	}
 	cost := plan.TotalCost

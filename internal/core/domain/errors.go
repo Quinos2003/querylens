@@ -17,6 +17,8 @@ const (
 	RejectFunction       RejectCode = "function_not_allowed"
 	RejectCost           RejectCode = "cost_too_high"
 	RejectEmpty          RejectCode = "empty_query"
+	// RejectInvalidQuery means the query passed the guard but Postgres cannot plan it (unknown column, type error).
+	RejectInvalidQuery RejectCode = "invalid_query"
 )
 
 // RejectError is a policy rejection the caller (often an LLM) can read and correct.

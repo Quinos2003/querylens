@@ -41,7 +41,7 @@ func NewServer(svc Services, version string) *sdk.Server {
 	}, h.searchDocs)
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "generate_sql",
-		Description: "Turn a question into a validated PostgreSQL SELECT using the relevant schemas and docs. Does not execute anything. Review the SQL, then call run_query.",
+		Description: "Turn a question into a PostgreSQL SELECT using the relevant schemas and docs. valid=true means it passed the safety guard and Postgres planned it within the cost limit; nothing is executed. Review the SQL, then call run_query.",
 	}, h.generateSQL)
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "validate_sql",
@@ -179,6 +179,7 @@ type generateOutput struct {
 	Explanation string     `json:"explanation"`
 	Tables      []string   `json:"tables,omitempty"`
 	Valid       bool       `json:"valid"`
+	EstCost     *float64   `json:"estimated_cost,omitempty"`
 	Warnings    []string   `json:"warnings,omitempty"`
 	Rejection   *rejection `json:"rejection,omitempty"`
 }
@@ -191,6 +192,10 @@ func (h handlers) generateSQL(ctx context.Context, _ *sdk.CallToolRequest, in ge
 	out := generateOutput{SQL: res.Generated.SQL, Explanation: res.Generated.Explanation, Tables: res.Generated.Tables}
 	if res.Validated != nil {
 		out.SQL, out.Valid, out.Warnings = res.Validated.SQL, true, res.Validated.Warnings
+	}
+	if res.Plan != nil {
+		cost := res.Plan.TotalCost
+		out.EstCost = &cost
 	}
 	if res.Rejection != nil {
 		out.Rejection = &rejection{Code: string(res.Rejection.Code), Reason: res.Rejection.Reason}

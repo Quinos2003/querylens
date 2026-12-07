@@ -197,6 +197,22 @@ func TestPlannerEstimatesWithoutExecuting(t *testing.T) {
 	}
 }
 
+func TestPlannerRejectsQueriesPostgresCannotPlan(t *testing.T) {
+	e := setup(t)
+	p := NewPlanner(e.data, limits())
+	for _, sql := range []string{
+		"SELECT merchant_ref FROM payments",
+		"SELECT * FROM no_such_table",
+		"SELECT amount_paise + 'x'::date FROM payments",
+	} {
+		_, err := p.Explain(context.Background(), sql)
+		rej, ok := domain.AsReject(err)
+		if !ok || rej.Code != domain.RejectInvalidQuery || !strings.Contains(rej.Reason, "SQLSTATE") {
+			t.Errorf("%q: err = %v, want invalid_query reject", sql, err)
+		}
+	}
+}
+
 func TestIntrospectorSeesOnlyGrantedTables(t *testing.T) {
 	e := setup(t)
 	tables, err := NewIntrospector(e.data).ListTables(context.Background())
