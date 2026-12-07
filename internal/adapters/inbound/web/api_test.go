@@ -145,3 +145,29 @@ func TestOnlyPostAllowed(t *testing.T) {
 		t.Fatalf("GET status %d", w.Code)
 	}
 }
+
+func TestStaticPageAndHeaders(t *testing.T) {
+	h := SecureHeaders(Static())
+	for path, want := range map[string]string{"/": "<title>querylens playground</title>", "/app.js": "textContent", "/style.css": "--accent"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("%s: status %d", path, w.Code)
+		}
+		if csp := w.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self'") || strings.Contains(csp, "unsafe-inline") {
+			t.Fatalf("%s: csp %q", path, csp)
+		}
+	}
+	if strings.Contains(mustRead(t, "static/app.js"), "innerHTML") {
+		t.Fatal("app.js must not use innerHTML")
+	}
+}
+
+func mustRead(t *testing.T, name string) string {
+	t.Helper()
+	b, err := staticFiles.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
