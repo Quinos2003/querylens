@@ -211,6 +211,7 @@ func (s *SQL) RunQuery(ctx context.Context, sql string, maxRows int) (domain.Que
 	}
 	rows := res.RowCount
 	s.record(ctx, domain.AuditRecord{Tool: "run_query", SQL: v.SQL, Status: domain.AuditOK, EstCost: &cost, RowCount: &rows, Duration: time.Since(start)})
+	res.EstCost, res.Warnings = cost, v.Warnings
 	return res, nil
 }
 

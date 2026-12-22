@@ -43,7 +43,7 @@ func TestRunQueryHappyPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.RowCount != 1 || f.exec.seen[0] != "SELECT 1 LIMIT 100" || f.exec.maxRows[0] != 100 {
+	if res.RowCount != 1 || res.EstCost != 10 || f.exec.seen[0] != "SELECT 1 LIMIT 100" || f.exec.maxRows[0] != 100 {
 		t.Fatalf("executed %v with %v", f.exec.seen, f.exec.maxRows)
 	}
 	if f.plan.seen[0] != "SELECT 1 LIMIT 100" {
