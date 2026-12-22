@@ -25,6 +25,9 @@ type SeedOptions struct {
 	Force bool
 }
 
+// ErrPrivilegedRole means --role names a role that must not be turned into the read-only role.
+var ErrPrivilegedRole = errors.New("the read-only role must be a dedicated role")
+
 // ErrAlreadySeeded means the sample tables exist and Force was not set.
 var ErrAlreadySeeded = errors.New("sample tables already exist; pass --force to drop and reload them")
 
@@ -51,6 +54,17 @@ func Seed(ctx context.Context, dsn string, files fs.FS, opts SeedOptions) error 
 		return fmt.Errorf("connect: %w", err)
 	}
 	defer conn.Close(ctx)
+
+	// Checked before anything is dropped, so a bad --role never costs data. 03_roles.sql repeats the check.
+	var privileged bool
+	if err := conn.QueryRow(ctx, `SELECT $1 = current_user OR EXISTS (
+		SELECT 1 FROM pg_roles WHERE rolname = $1 AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls))`,
+		opts.ReadOnlyRole).Scan(&privileged); err != nil {
+		return fmt.Errorf("check read-only role: %w", err)
+	}
+	if privileged {
+		return fmt.Errorf("%w: %q is the connecting user or has superuser, CREATEROLE, CREATEDB or BYPASSRLS", ErrPrivilegedRole, opts.ReadOnlyRole)
+	}
 
 	var existing []string
 	if err := conn.QueryRow(ctx, `SELECT coalesce(array_agg(t), '{}') FROM unnest($1::text[]) t WHERE to_regclass('public.' || t) IS NOT NULL`, SampleTables).Scan(&existing); err != nil {
