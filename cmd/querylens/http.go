@@ -36,7 +36,7 @@ func newHTTPServer(cfg config.Config, server *sdk.Server, playground *web.API) *
 	})
 	if playground != nil {
 		perIP := httpguard.NewLimiter(cfg.RateLimitPerMin, cfg.RateLimitBurst)
-		clientIP := func(r *http.Request) string { return httpguard.ClientIP(r, cfg.TrustProxy) }
+		clientIP := func(r *http.Request) string { return httpguard.RateKey(httpguard.ClientIP(r, proxyTrust(cfg))) }
 		mux.Handle("/api/", web.SecureHeaders(httpguard.LimitBody(maxWebBodyBytes, httpguard.RateLimit(perIP, clientIP, playground.Handler()))))
 		mux.Handle("/", web.SecureHeaders(web.Static()))
 	}
