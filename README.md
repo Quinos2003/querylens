@@ -487,7 +487,10 @@ querylens-index schema          # (re)embed tables and columns
 querylens-index docs ./docs     # sync documents; files removed from the directory are removed from the index
 querylens-index all             # both
 querylens-index stats           # counts and the embedding model in use
+querylens-index seed            # load the sample dataset and read-only role into an empty database
 ```
+
+`seed` refuses to run when the sample tables already exist. `--force` drops `users`, `merchants`, `transactions`, `refunds`, `failure_codes`, `mandates` and `mandate_executions` in `public` with `CASCADE` before reloading, so never point it at a database that holds real tables with those names. The drop is not part of the load: if the load then fails, the database is left empty or partial and the next run needs `--force` again. `--role` must be a dedicated role; the connecting user and roles with superuser, CREATEROLE, CREATEDB or BYPASSRLS are refused.
 
 ---
 
