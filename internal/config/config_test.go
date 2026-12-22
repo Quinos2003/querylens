@@ -25,7 +25,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.MaxRows != 200 || c.EmbedDim != 1536 || c.StatementTimeout != 5*time.Second || c.AuditRetention != 7*24*time.Hour {
+	if c.MaxRows != 200 || c.EmbedDim != 1536 || c.StatementTimeout != 5*time.Second || c.AuditRetention != 7*24*time.Hour || c.AuditMaxRows != 20000 {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 	if len(c.AllowedTables) != 1 || c.AllowedTables[0] != "public.*" {
@@ -189,6 +189,15 @@ func TestAuditRetention(t *testing.T) {
 	if c, err := Load(); err != nil || c.AuditRetention != 0 {
 		t.Fatalf("zero retention: %v %v", c.AuditRetention, err)
 	}
+	t.Setenv("QUERYLENS_AUDIT_MAX_ROWS", "0")
+	if c, err := Load(); err != nil || c.AuditMaxRows != 0 {
+		t.Fatalf("zero row cap: %v %v", c.AuditMaxRows, err)
+	}
+	t.Setenv("QUERYLENS_AUDIT_MAX_ROWS", "-5")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_AUDIT_MAX_ROWS") {
+		t.Fatalf("negative row cap accepted: %v", err)
+	}
+	t.Setenv("QUERYLENS_AUDIT_MAX_ROWS", "")
 	for _, bad := range []string{"-1h", "week"} {
 		t.Setenv("QUERYLENS_AUDIT_RETENTION", bad)
 		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_AUDIT_RETENTION") {
