@@ -411,6 +411,7 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_MAX_ROWS` | `200` | Hard cap on rows returned |
 | `QUERYLENS_MAX_COST` | `100000` | Reject queries whose `EXPLAIN` total cost exceeds this |
 | `QUERYLENS_STATEMENT_TIMEOUT` | `5s` | Per-query timeout |
+| `QUERYLENS_AUDIT_RETENTION` | `168h` | How long the HTTP server keeps `query_audit` rows; it prunes hourly. Stored SQL and questions are cut to 2000 characters. `0` keeps rows forever |
 | `QUERYLENS_MIN_SCORE` | `0.25` | Minimum similarity for retrieval results |
 | `QUERYLENS_EMBED_PROVIDER` | `openai` | `openai`, `ollama`, or `fake` (deterministic, offline; for tests and trying things out) |
 | `QUERYLENS_EMBED_MODEL` | `text-embedding-3-small` | Embedding model name |
