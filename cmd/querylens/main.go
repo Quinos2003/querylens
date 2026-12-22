@@ -54,11 +54,12 @@ func run(log *slog.Logger) error {
 		return server.Run(ctx, &sdk.StdioTransport{})
 	}
 
-	sql := httpguard.CapGenerate(a.SQL, httpguard.NewDailyCap(cfg.GenerateDailyCap))
-	server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: sql}, version)
+	dailyCap := httpguard.NewDailyCap(cfg.GenerateDailyCap)
+	server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: httpguard.CapGenerate(a.SQL, dailyCap)}, version)
 	var playground *web.API
 	if cfg.Playground {
-		playground = web.NewAPI(web.Services{Retrieval: a.Retrieval, SQL: sql}, playgroundRows, log)
+		// The playground spends the shared cap itself, before its first embedding call.
+		playground = web.NewAPI(web.Services{Retrieval: a.Retrieval, SQL: a.SQL}, dailyCap, playgroundRows, log)
 	}
 	srv := newHTTPServer(cfg, server, playground)
 	go func() {

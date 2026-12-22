@@ -20,6 +20,8 @@ const (
 	maxQuestionRunes = 500
 	maxSQLRunes      = 5000
 	tablesShown      = 5
+	// queriesInFlight bounds concurrent playground queries so anonymous traffic cannot saturate the database.
+	queriesInFlight = 4
 )
 
 type Services struct {
@@ -29,13 +31,16 @@ type Services struct {
 
 type API struct {
 	svc     Services
+	cap     *httpguard.DailyCap
 	maxRows int
 	log     *slog.Logger
+	slots   chan struct{}
 }
 
-// NewAPI serves /api/ask and /api/run. maxRows caps rows returned to the page.
-func NewAPI(svc Services, maxRows int, log *slog.Logger) *API {
-	return &API{svc: svc, maxRows: maxRows, log: log}
+// NewAPI serves /api/ask and /api/run. svc.SQL must not be capped itself: ask spends one unit of cap
+// before any embedding or LLM call. maxRows caps rows returned to the page.
+func NewAPI(svc Services, cap *httpguard.DailyCap, maxRows int, log *slog.Logger) *API {
+	return &API{svc: svc, cap: cap, maxRows: maxRows, log: log, slots: make(chan struct{}, queriesInFlight)}
 }
 
 func (a *API) Handler() http.Handler {
@@ -101,6 +106,10 @@ func (a *API) ask(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Please keep the question under 500 characters.")
 		return
 	}
+	if a.cap != nil && !a.cap.Take() {
+		a.fail(w, httpguard.ErrDailyCapReached)
+		return
+	}
 	ctx := r.Context()
 	found, err := a.svc.Retrieval.SearchTables(ctx, q, tablesShown)
 	if err != nil {
@@ -108,10 +117,12 @@ func (a *API) ask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := askOut{Tables: make([]tableOut, 0, len(found))}
+	names := make([]string, 0, len(found))
 	for _, t := range found {
 		out.Tables = append(out.Tables, tableOut{Name: t.QualifiedName(), Score: round3(t.Score), ViaForeignKey: t.Expanded})
+		names = append(names, t.QualifiedName())
 	}
-	gen, err := a.svc.SQL.GenerateSQL(ctx, q, nil)
+	gen, err := a.svc.SQL.GenerateSQL(ctx, q, names)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -124,7 +135,13 @@ func (a *API) ask(w http.ResponseWriter, r *http.Request) {
 			c := round3(gen.Plan.TotalCost)
 			out.Verdict.EstCost = &c
 		}
+		release, ok := a.acquire()
+		if !ok {
+			writeError(w, http.StatusServiceUnavailable, "The demo is busy right now. Try again in a few seconds.")
+			return
+		}
 		res, err := a.svc.SQL.RunQuery(ctx, gen.Validated.SQL, a.maxRows)
+		release()
 		if rej, ok := domain.AsReject(err); ok {
 			out.Verdict.Valid, out.Verdict.Rejection = false, &rejectionOut{Code: string(rej.Code), Reason: rej.Reason}
 		} else if err != nil {
@@ -155,9 +172,15 @@ func (a *API) run(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Please keep the SQL under 5000 characters.")
 		return
 	}
-	ctx := r.Context()
+	release, ok := a.acquire()
+	if !ok {
+		writeError(w, http.StatusServiceUnavailable, "The demo is busy right now. Try again in a few seconds.")
+		return
+	}
+	defer release()
+	// RunQuery alone runs the guard, plan, cost gate and read-only execution, and reports the cost.
 	var out runOut
-	ex, err := a.svc.SQL.ExplainQuery(ctx, sql)
+	res, err := a.svc.SQL.RunQuery(r.Context(), sql, a.maxRows)
 	if rej, ok := domain.AsReject(err); ok {
 		out.Verdict.Rejection = &rejectionOut{Code: string(rej.Code), Reason: rej.Reason}
 		writeJSON(w, http.StatusOK, out)
@@ -167,17 +190,9 @@ func (a *API) run(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	c := round3(ex.Plan.TotalCost)
-	out.Verdict = verdictOut{Valid: true, SQL: ex.Query.SQL, EstCost: &c, Warnings: ex.Query.Warnings}
-	res, err := a.svc.SQL.RunQuery(ctx, sql, a.maxRows)
-	if rej, ok := domain.AsReject(err); ok {
-		out.Verdict.Valid, out.Verdict.Rejection = false, &rejectionOut{Code: string(rej.Code), Reason: rej.Reason}
-	} else if err != nil {
-		a.fail(w, err)
-		return
-	} else {
-		out.Result = toResult(res)
-	}
+	c := round3(res.EstCost)
+	out.Verdict = verdictOut{Valid: true, SQL: res.SQL, EstCost: &c, Warnings: res.Warnings}
+	out.Result = toResult(res)
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -190,11 +205,21 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusServiceUnavailable, "SQL generation is not configured on this server. You can still run SQL yourself below.")
 	case errors.Is(err, domain.ErrInvalidInput):
 		writeError(w, http.StatusBadRequest, "That request was not valid: "+err.Error())
-	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+	case errors.Is(err, domain.ErrTimeout), errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
 		writeError(w, http.StatusGatewayTimeout, "That took too long. Try a simpler question.")
 	default:
 		a.log.Error("playground request failed", "err", err)
 		writeError(w, http.StatusInternalServerError, "Something went wrong on the server. Please try again.")
+	}
+}
+
+// acquire takes a query slot without waiting, so a burst gets a clear busy message instead of piling up.
+func (a *API) acquire() (release func(), ok bool) {
+	select {
+	case a.slots <- struct{}{}:
+		return func() { <-a.slots }, true
+	default:
+		return nil, false
 	}
 }
 

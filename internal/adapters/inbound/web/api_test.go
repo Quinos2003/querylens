@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -16,41 +17,56 @@ import (
 	"github.com/Quinos2003/querylens/internal/core/ports"
 )
 
-type fakeRetrieval struct{ ports.RetrievalService }
+type fakeRetrieval struct {
+	ports.RetrievalService
+	searches int
+}
 
-func (fakeRetrieval) SearchTables(context.Context, string, int) ([]domain.ScoredTable, error) {
+func (f *fakeRetrieval) SearchTables(context.Context, string, int) ([]domain.ScoredTable, error) {
+	f.searches++
 	return []domain.ScoredTable{{Schema: "public", Name: "transactions", Score: 0.6461}, {Schema: "public", Name: "merchants", Expanded: true}}, nil
 }
 
 type fakeSQL struct {
 	ports.SQLService
-	genErr error
-	gen    ports.GenerateResult
-	ranMax int
+	genErr    error
+	gen       ports.GenerateResult
+	genTables []string
+	ranMax    int
+	runs      int
 }
 
-func (f *fakeSQL) GenerateSQL(context.Context, string, []string) (ports.GenerateResult, error) {
+func (f *fakeSQL) GenerateSQL(_ context.Context, _ string, tables []string) (ports.GenerateResult, error) {
+	f.genTables = tables
 	return f.gen, f.genErr
-}
-
-func (f *fakeSQL) ExplainQuery(_ context.Context, sql string) (ports.ExplainResult, error) {
-	if strings.HasPrefix(strings.ToUpper(sql), "DELETE") {
-		return ports.ExplainResult{}, domain.Reject(domain.RejectStatementType, "only SELECT is allowed, got DeleteStmt")
-	}
-	return ports.ExplainResult{Query: domain.ValidatedQuery{SQL: sql + " LIMIT 200"}, Plan: domain.Plan{TotalCost: 12.3456}}, nil
 }
 
 func (f *fakeSQL) RunQuery(_ context.Context, sql string, max int) (domain.QueryResult, error) {
 	f.ranMax = max
-	if strings.Contains(sql, "boom") {
+	f.runs++
+	switch {
+	case strings.HasPrefix(strings.ToUpper(sql), "DELETE"):
+		return domain.QueryResult{}, domain.Reject(domain.RejectStatementType, "only SELECT is allowed, got DeleteStmt")
+	case strings.Contains(sql, "boom"):
 		return domain.QueryResult{}, errors.New("pq: connection to 10.0.0.5 refused")
+	case strings.Contains(sql, "slow"):
+		return domain.QueryResult{}, fmt.Errorf("execute: %w: canceling statement due to statement timeout", domain.ErrTimeout)
 	}
-	return domain.QueryResult{Columns: []string{"name"}, Rows: [][]any{{"<script>alert(1)</script>"}}, RowCount: 1}, nil
+	return domain.QueryResult{SQL: sql + " LIMIT 50", Columns: []string{"name"}, Rows: [][]any{{"<script>alert(1)</script>"}}, RowCount: 1, EstCost: 12.3456}, nil
+}
+
+func newTestAPI(svc *fakeSQL, ret *fakeRetrieval, cap *httpguard.DailyCap) *API {
+	return NewAPI(Services{Retrieval: ret, SQL: svc}, cap, 50, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func call(t *testing.T, svc *fakeSQL, path, body, contentType string) (int, map[string]any) {
 	t.Helper()
-	h := NewAPI(Services{Retrieval: fakeRetrieval{}, SQL: svc}, 50, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	return callAPI(t, newTestAPI(svc, &fakeRetrieval{}, nil), path, body, contentType)
+}
+
+func callAPI(t *testing.T, api *API, path, body, contentType string) (int, map[string]any) {
+	t.Helper()
+	h := api.Handler()
 	r := httptest.NewRequest("POST", path, strings.NewReader(body))
 	r.Header.Set("Content-Type", contentType)
 	w := httptest.NewRecorder()
@@ -79,6 +95,48 @@ func TestAskRunsValidatedSQL(t *testing.T) {
 	v := out["verdict"].(map[string]any)
 	if v["valid"] != true || v["est_cost"].(float64) != 4.5 || out["result"] == nil || svc.ranMax != 50 {
 		t.Fatalf("verdict = %v result = %v max = %d", v, out["result"], svc.ranMax)
+	}
+	if strings.Join(svc.genTables, ",") != "public.transactions,public.merchants" {
+		t.Fatalf("generation must reuse the tables already found, got %v", svc.genTables)
+	}
+}
+
+func TestAskSpendsDailyCapBeforeRetrieval(t *testing.T) {
+	cap := httpguard.NewDailyCap(1)
+	ret := &fakeRetrieval{}
+	api := newTestAPI(&fakeSQL{}, ret, cap)
+	if code, _ := callAPI(t, api, "/api/ask", `{"question":"x"}`, "application/json"); code != 200 {
+		t.Fatalf("first ask status %d", code)
+	}
+	code, out := callAPI(t, api, "/api/ask", `{"question":"x"}`, "application/json")
+	if code != 429 || !strings.Contains(out["error"].(string), "budget") {
+		t.Fatalf("second ask status %d %v", code, out)
+	}
+	if ret.searches != 1 {
+		t.Fatalf("capped ask still searched: %d searches", ret.searches)
+	}
+}
+
+func TestRunPlansOnceAndReportsCost(t *testing.T) {
+	svc := &fakeSQL{}
+	code, out := call(t, svc, "/api/run", `{"sql":"SELECT name FROM merchants"}`, "application/json")
+	v := out["verdict"].(map[string]any)
+	if code != 200 || v["valid"] != true || v["est_cost"].(float64) != 12.346 || v["sql"] != "SELECT name FROM merchants LIMIT 50" || svc.runs != 1 {
+		t.Fatalf("status %d verdict %v runs %d", code, v, svc.runs)
+	}
+}
+
+func TestRunRefusesWhenAllSlotsBusy(t *testing.T) {
+	svc := &fakeSQL{}
+	api := newTestAPI(svc, &fakeRetrieval{}, nil)
+	for range queriesInFlight {
+		if _, ok := api.acquire(); !ok {
+			t.Fatal("slot unavailable")
+		}
+	}
+	code, out := callAPI(t, api, "/api/run", `{"sql":"SELECT 1"}`, "application/json")
+	if code != 503 || !strings.Contains(out["error"].(string), "busy") || svc.runs != 0 {
+		t.Fatalf("status %d %v runs %d", code, out, svc.runs)
 	}
 }
 
@@ -125,6 +183,7 @@ func TestFriendlyErrors(t *testing.T) {
 		{"daily cap", "/api/ask", `{"question":"x"}`, "application/json", &fakeSQL{genErr: httpguard.ErrDailyCapReached}, 429, "budget"},
 		{"no generator", "/api/ask", `{"question":"x"}`, "application/json", &fakeSQL{genErr: domain.ErrNotConfigured}, 503, "not configured"},
 		{"internal error hidden", "/api/run", `{"sql":"SELECT boom"}`, "application/json", &fakeSQL{}, 500, "Something went wrong"},
+		{"statement timeout", "/api/run", `{"sql":"SELECT slow"}`, "application/json", &fakeSQL{}, 504, "too long"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -138,7 +197,7 @@ func TestFriendlyErrors(t *testing.T) {
 }
 
 func TestOnlyPostAllowed(t *testing.T) {
-	h := NewAPI(Services{Retrieval: fakeRetrieval{}, SQL: &fakeSQL{}}, 50, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler()
+	h := newTestAPI(&fakeSQL{}, &fakeRetrieval{}, nil).Handler()
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/api/ask", nil))
 	if w.Code != http.StatusMethodNotAllowed {

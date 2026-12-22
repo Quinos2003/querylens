@@ -93,7 +93,7 @@ func TestLoopbackWithoutKeysIsOpen(t *testing.T) {
 
 func TestPlaygroundMountedAndLimitedPerIP(t *testing.T) {
 	cfg := config.Config{APIKeys: []string{testKey}, RateLimitPerMin: 60, RateLimitBurst: 2}
-	api := web.NewAPI(web.Services{}, 10, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	api := web.NewAPI(web.Services{}, nil, 10, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	s := httptest.NewServer(newHTTPServer(cfg, sdk.NewServer(&sdk.Implementation{Name: "t", Version: "0"}, nil), api).Handler)
 	defer s.Close()
 	resp, err := http.Get(s.URL + "/")
