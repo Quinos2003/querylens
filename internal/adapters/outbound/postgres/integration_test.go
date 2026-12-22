@@ -319,6 +319,31 @@ func TestAuditRecord(t *testing.T) {
 	}
 }
 
+func TestAuditTruncatesAndPrunes(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	log := NewAuditLog(e.meta)
+	marker := fmt.Sprintf("SELECT %d ", rand.Int())
+	if err := log.Record(ctx, domain.AuditRecord{Tool: "run_query", SQL: marker + strings.Repeat("x", 5000), Status: domain.AuditOK}); err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	var n int
+	if err := e.meta.QueryRow(ctx, "SELECT id, length(sql) FROM querylens.query_audit WHERE sql LIKE $1", marker+"%").Scan(&id, &n); err != nil || n != maxAuditText {
+		t.Fatalf("stored sql length = %d err = %v", n, err)
+	}
+	if _, err := e.meta.Exec(ctx, "UPDATE querylens.query_audit SET created_at = now() - interval '8 days' WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	pruned, err := log.Prune(ctx, 7*24*time.Hour)
+	if err != nil || pruned < 1 {
+		t.Fatalf("pruned = %d err = %v", pruned, err)
+	}
+	if err := e.meta.QueryRow(ctx, "SELECT count(*) FROM querylens.query_audit WHERE id = $1", id).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("old row still there: %d %v", n, err)
+	}
+}
+
 func TestMigrateRejectsDimensionChange(t *testing.T) {
 	e := setup(t)
 	var dim string
