@@ -133,15 +133,22 @@ func TestHTTPSecuritySettings(t *testing.T) {
 	t.Setenv("QUERYLENS_META_DSN", "x")
 	t.Setenv("QUERYLENS_DATA_DSN", "x")
 	c, err := Load()
-	if err != nil || c.TrustProxy || c.RateLimitPerMin != 30 || c.RateLimitBurst != 10 || c.GenerateDailyCap != 200 || len(c.APIKeys) != 0 {
+	if err != nil || c.TrustProxy || c.ClientIPHeader != "" || c.TrustedHops != 1 || c.RateLimitPerMin != 30 || c.RateLimitBurst != 10 || c.GenerateDailyCap != 200 || len(c.APIKeys) != 0 {
 		t.Fatalf("defaults: %+v %v", c, err)
 	}
 	t.Setenv("QUERYLENS_API_KEYS", " Key-One-0123456789abcdef ,, key-two-0123456789abcdef ")
 	t.Setenv("QUERYLENS_TRUST_PROXY", "true")
 	t.Setenv("QUERYLENS_GENERATE_DAILY_CAP", "0")
-	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 {
+	t.Setenv("QUERYLENS_CLIENT_IP_HEADER", " CF-Connecting-IP ")
+	t.Setenv("QUERYLENS_TRUSTED_HOPS", "3")
+	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 || c.ClientIPHeader != "CF-Connecting-IP" || c.TrustedHops != 3 {
 		t.Fatalf("explicit: keys=%q %+v %v", c.APIKeys, c, err)
 	}
+	t.Setenv("QUERYLENS_TRUSTED_HOPS", "0")
+	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_TRUSTED_HOPS") {
+		t.Fatalf("zero hops accepted: %v", err)
+	}
+	t.Setenv("QUERYLENS_TRUSTED_HOPS", "1")
 	t.Setenv("QUERYLENS_API_KEYS", "short")
 	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_API_KEYS") {
 		t.Fatalf("short key accepted: %v", err)

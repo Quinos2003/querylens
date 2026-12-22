@@ -41,8 +41,12 @@ type Config struct {
 
 	// APIKeys are bearer keys for the HTTP transport; without them it only binds to loopback.
 	APIKeys []string
-	// TrustProxy honours X-Forwarded-For for rate limiting; enable only behind a proxy such as Render's.
-	TrustProxy       bool
+	// TrustProxy honours forwarding headers for rate limiting; enable only behind a proxy you control.
+	TrustProxy bool
+	// ClientIPHeader, when set with TrustProxy, is a header the edge overwrites (e.g. CF-Connecting-IP).
+	ClientIPHeader string
+	// TrustedHops is how many proxies append to X-Forwarded-For; the client is that many entries from the right.
+	TrustedHops      int
 	RateLimitPerMin  int
 	RateLimitBurst   int
 	GenerateDailyCap int
@@ -113,6 +117,10 @@ func Load() (Config, error) {
 	}
 	if c.TrustProxy, err = strconv.ParseBool(getenv("QUERYLENS_TRUST_PROXY", "false")); err != nil {
 		errs = append(errs, fmt.Errorf("QUERYLENS_TRUST_PROXY must be true or false"))
+	}
+	c.ClientIPHeader = strings.TrimSpace(getenv("QUERYLENS_CLIENT_IP_HEADER", ""))
+	if c.TrustedHops, err = strconv.Atoi(getenv("QUERYLENS_TRUSTED_HOPS", "1")); err != nil || c.TrustedHops < 1 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_TRUSTED_HOPS must be a positive integer"))
 	}
 	if c.RateLimitPerMin, err = strconv.Atoi(getenv("QUERYLENS_RATE_LIMIT_PER_MIN", "30")); err != nil || c.RateLimitPerMin <= 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_RATE_LIMIT_PER_MIN must be a positive integer"))
