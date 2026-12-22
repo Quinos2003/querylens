@@ -5,6 +5,12 @@ DECLARE
     ro text := coalesce(nullif(current_setting('querylens.ro_role', true), ''), 'querylens_ro');
     pw text := coalesce(nullif(current_setting('querylens.ro_password', true), ''), 'querylens_ro');
 BEGIN
+    IF ro = current_user OR EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname = ro AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls)
+    ) THEN
+        RAISE EXCEPTION 'refusing to use role % as the read-only role: it is the connecting user or has elevated privileges', ro;
+    END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ro) THEN
         EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', ro, pw);
     ELSE
