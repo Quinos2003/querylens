@@ -27,12 +27,15 @@ func main() {
 }
 
 func run(log *slog.Logger, args []string) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if args[0] == "seed" {
+		return runSeed(ctx, args[1:], os.Stdout)
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	a, err := app.New(ctx, cfg, log)
 	if err != nil {
 		return err

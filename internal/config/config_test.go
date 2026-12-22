@@ -74,6 +74,30 @@ func TestOpenAICompatNeedsHTTPBaseURL(t *testing.T) {
 	}
 }
 
+func TestEmbedBaseURLAndKey(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	t.Setenv("OPENAI_API_KEY", "sk-fallback")
+	c, err := Load()
+	if err != nil || c.EmbedBaseURL != "https://api.openai.com/v1" || c.EmbedAPIKey != "sk-fallback" {
+		t.Fatalf("defaults: %q %q %v", c.EmbedBaseURL, c.EmbedAPIKey, err)
+	}
+	t.Setenv("QUERYLENS_EMBED_API_KEY", "gemini-key")
+	t.Setenv("QUERYLENS_EMBED_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
+	if c, err = Load(); err != nil || c.EmbedAPIKey != "gemini-key" || !strings.Contains(c.EmbedBaseURL, "generativelanguage") {
+		t.Fatalf("override: %q %q %v", c.EmbedBaseURL, c.EmbedAPIKey, err)
+	}
+	t.Setenv("QUERYLENS_EMBED_BASE_URL", "generativelanguage.googleapis.com")
+	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_EMBED_BASE_URL") {
+		t.Fatalf("bad URL accepted: %v", err)
+	}
+	t.Setenv("QUERYLENS_EMBED_PROVIDER", "ollama")
+	if _, err = Load(); err != nil {
+		t.Fatalf("base URL must only matter for the openai provider: %v", err)
+	}
+}
+
 func TestLoadCollectsAllErrors(t *testing.T) {
 	t.Setenv("QUERYLENS_META_DSN", "")
 	t.Setenv("QUERYLENS_DATA_DSN", "")

@@ -415,8 +415,11 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_EMBED_PROVIDER` | `openai` | `openai`, `ollama`, or `fake` (deterministic, offline; for tests and trying things out) |
 | `QUERYLENS_EMBED_MODEL` | `text-embedding-3-small` | Embedding model name |
 | `QUERYLENS_EMBED_DIM` | `1536` | Must match the model (768 for `nomic-embed-text`) |
-| `OPENAI_API_KEY` | | Needed when provider is `openai` |
+| `QUERYLENS_EMBED_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible embeddings API when provider is `openai` (Gemini: `https://generativelanguage.googleapis.com/v1beta/openai`) |
+| `QUERYLENS_EMBED_API_KEY` | `$OPENAI_API_KEY` | Key for that API; falls back to `OPENAI_API_KEY` |
+| `OPENAI_API_KEY` | | Needed when provider is `openai` and `QUERYLENS_EMBED_API_KEY` is empty |
 | `OLLAMA_HOST` | `http://localhost:11434` | Needed when provider is `ollama` |
+| `QUERYLENS_RO_PASSWORD` | | `querylens-index seed` only: password for the read-only role it creates (16+ characters) |
 | `QUERYLENS_LLM_PROVIDER` | `openai-compat` | SQL generator for `generate_sql`: `openai-compat`, `anthropic`, or `none` |
 | `QUERYLENS_LLM_BASE_URL` | `http://localhost:11434/v1` | Base URL of the OpenAI-compatible API (Ollama by default; see below for others) |
 | `QUERYLENS_LLM_API_KEY` | | Key for the OpenAI-compatible API; leave empty for local Ollama |
@@ -484,7 +487,10 @@ querylens-index schema          # (re)embed tables and columns
 querylens-index docs ./docs     # sync documents; files removed from the directory are removed from the index
 querylens-index all             # both
 querylens-index stats           # counts and the embedding model in use
+querylens-index seed            # load the sample dataset and read-only role into an empty database
 ```
+
+`seed` refuses to run when the sample tables already exist. `--force` drops `users`, `merchants`, `transactions`, `refunds`, `failure_codes`, `mandates` and `mandate_executions` in `public` with `CASCADE` before reloading, so never point it at a database that holds real tables with those names. The drop is not part of the load: if the load then fails, the database is left empty or partial and the next run needs `--force` again. `--role` must be a dedicated role; the connecting user and roles with superuser, CREATEROLE, CREATEDB or BYPASSRLS are refused.
 
 ---
 

@@ -71,3 +71,19 @@ func TestEmbedErrors(t *testing.T) {
 		t.Fatal("expected missing key error")
 	}
 }
+
+func TestBaseURLTrailingSlash(t *testing.T) {
+	var path string
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		_, _ = w.Write([]byte(`{"data":[{"index":0,"embedding":[1,2,3]}]}`))
+	}))
+	defer s.Close()
+	e, _ := New("k", "m", 3, WithBaseURL(s.URL+"/v1beta/openai/"))
+	if _, err := e.Embed(context.Background(), []string{"a"}); err != nil {
+		t.Fatal(err)
+	}
+	if path != "/v1beta/openai/embeddings" {
+		t.Fatalf("path = %q", path)
+	}
+}
