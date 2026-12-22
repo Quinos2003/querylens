@@ -298,3 +298,23 @@ func TestGenerateSQLUnknownTables(t *testing.T) {
 		t.Fatal("generator called without schema context")
 	}
 }
+
+func TestRejectAuditCanBeSkippedPerRequest(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	ctx := domain.WithoutRejectAudit(context.Background())
+	if _, err := f.svc.RunQuery(ctx, "DELETE FROM users", 0); err == nil {
+		t.Fatal("DELETE accepted")
+	}
+	if len(f.audit.records) != 0 {
+		t.Fatalf("rejection audited: %+v", f.audit.records)
+	}
+	if _, err := f.svc.RunQuery(ctx, "SELECT 1", 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.audit.records) != 1 || f.audit.records[0].Status != domain.AuditOK {
+		t.Fatalf("successful query must still be audited: %+v", f.audit.records)
+	}
+	if _, err := f.svc.RunQuery(context.Background(), "DELETE FROM users", 0); err == nil || lastAudit(t, f.audit).Status != domain.AuditRejected {
+		t.Fatal("unmarked rejection must be audited")
+	}
+}
