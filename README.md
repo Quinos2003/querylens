@@ -16,28 +16,6 @@ The HTTP transport also serves a small web playground: ask a question and see th
 
 ---
 
-## Contents
-
-- [Why](#why)
-- [Features](#features)
-- [Architecture](#architecture)
-- [How a question flows through the system](#how-a-question-flows-through-the-system)
-- [MCP tools](#mcp-tools)
-- [Data model](#data-model)
-- [The SQL safety model](#the-sql-safety-model)
-- [RAG: how retrieval works](#rag-how-retrieval-works)
-- [Project layout](#project-layout)
-- [Configuration](#configuration)
-- [Quickstart](#quickstart)
-- [Connecting an MCP client](#connecting-an-mcp-client)
-- [Deploy your own](#deploy-your-own)
-- [Sample dataset](#sample-dataset)
-- [Testing](#testing)
-- [Troubleshooting](#troubleshooting)
-- [Roadmap](#roadmap)
-
----
-
 ## Why
 
 Pointing an LLM at a database usually fails in one of three ways:
@@ -65,9 +43,7 @@ querylens addresses each:
 - Vector storage and HNSW search via **pgvector**
 - Document ingestion with token-aware chunking and overlap (Markdown, plain text)
 - SQL generation with schema-grounded prompts via any **OpenAI-compatible** API (local Ollama by default, free; or Gemini, Groq, OpenRouter) or **Claude**
-- SQL validation using `pg_query_go`, the actual Postgres parser, not regexes
-- `EXPLAIN`-based cost gate before execution
-- Execution under a dedicated read-only role with `statement_timeout` and a hard row cap
+- SQL guard on `pg_query_go` (the real Postgres parser), an `EXPLAIN` cost gate, and execution under a read-only role with a timeout and row cap ([details](#the-sql-safety-model))
 - Audit log of every generated and executed query
 - Indexer CLI to (re)build schema embeddings and ingest documents
 - Docker Compose setup with Postgres + pgvector and a synthetic UPI payments dataset
