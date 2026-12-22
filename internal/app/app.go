@@ -83,19 +83,19 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error)
 	return a, nil
 }
 
-// PruneAudit deletes audit rows older than retention now and then every interval until ctx ends.
-// retention <= 0 keeps rows forever.
-func (a *App) PruneAudit(ctx context.Context, retention, interval time.Duration, log *slog.Logger) {
-	if retention <= 0 {
+// PruneAudit keeps query_audit within retention and maxRows, now and then every interval until ctx ends.
+// Zero for both keeps rows forever.
+func (a *App) PruneAudit(ctx context.Context, retention time.Duration, maxRows int, interval time.Duration, log *slog.Logger) {
+	if retention <= 0 && maxRows <= 0 {
 		return
 	}
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
-		if n, err := a.audit.Prune(ctx, retention); err != nil && ctx.Err() == nil {
+		if n, err := a.audit.Prune(ctx, retention, maxRows); err != nil && ctx.Err() == nil {
 			log.Warn("audit prune failed", "err", err)
 		} else if n > 0 {
-			log.Info("pruned audit rows", "rows", n, "older_than", retention)
+			log.Info("pruned audit rows", "rows", n, "older_than", retention, "max_rows", maxRows)
 		}
 		select {
 		case <-ctx.Done():

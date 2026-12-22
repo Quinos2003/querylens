@@ -54,7 +54,7 @@ func run(log *slog.Logger) error {
 		return server.Run(ctx, &sdk.StdioTransport{})
 	}
 
-	go a.PruneAudit(ctx, cfg.AuditRetention, time.Hour, log)
+	go a.PruneAudit(ctx, cfg.AuditRetention, cfg.AuditMaxRows, time.Hour, log)
 	dailyCap := httpguard.NewDailyCap(cfg.GenerateDailyCap)
 	server := mcp.NewServer(mcp.Services{Retrieval: a.Retrieval, SQL: httpguard.CapGenerate(a.SQL, dailyCap)}, version)
 	var playground *web.API
