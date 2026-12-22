@@ -4,6 +4,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -178,7 +179,7 @@ func TestExecutorStatementTimeout(t *testing.T) {
 	ex := NewExecutor(e.data, SessionLimits{StatementTimeout: 200 * time.Millisecond, SearchPath: itSchema})
 	start := time.Now()
 	_, err := ex.Execute(context.Background(), "SELECT count(*) FROM generate_series(1, 200000000)", 10)
-	if err == nil || !strings.Contains(err.Error(), "statement timeout") {
+	if err == nil || !strings.Contains(err.Error(), "statement timeout") || !errors.Is(err, domain.ErrTimeout) {
 		t.Fatalf("expected statement timeout, got %v", err)
 	}
 	if time.Since(start) > 5*time.Second {

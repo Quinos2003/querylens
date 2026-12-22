@@ -3,16 +3,21 @@ package postgres
 import (
 	"context"
 	"database/sql/driver"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Quinos2003/querylens/internal/core/domain"
 )
+
+// queryCanceled is SQLSTATE 57014, raised at statement_timeout or on cancellation.
+const queryCanceled = "57014"
 
 type Executor struct {
 	pool   *pgxpool.Pool
@@ -57,6 +62,10 @@ func (e *Executor) Execute(ctx context.Context, sql string, maxRows int) (domain
 	res.Duration = time.Since(start)
 	res.RowCount = len(res.Rows)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == queryCanceled {
+			return res, fmt.Errorf("execute: %w: %w", domain.ErrTimeout, err)
+		}
 		return res, fmt.Errorf("execute: %w", err)
 	}
 	return res, nil

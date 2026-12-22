@@ -43,6 +43,8 @@ var (
 	ErrNotFound      = errors.New("not found")
 	ErrInvalidInput  = errors.New("invalid input")
 	ErrNotConfigured = errors.New("not configured")
+	// ErrTimeout means the database cancelled the query, usually at the statement timeout.
+	ErrTimeout = errors.New("query timed out")
 )
 
 // MalformedOutputError means the generator answered but its output could not be decoded into SQL.
