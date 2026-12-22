@@ -47,7 +47,10 @@ func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/ask", a.ask)
 	mux.HandleFunc("POST /api/run", a.run)
-	return mux
+	// Anonymous visitors try blocked queries on purpose; auditing each would let them grow the table.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mux.ServeHTTP(w, r.WithContext(domain.WithoutRejectAudit(r.Context())))
+	})
 }
 
 type tableOut struct {
@@ -114,6 +117,10 @@ func (a *API) ask(w http.ResponseWriter, r *http.Request) {
 	found, err := a.svc.Retrieval.SearchTables(ctx, q, tablesShown)
 	if err != nil {
 		a.fail(w, err)
+		return
+	}
+	if len(found) == 0 {
+		writeError(w, http.StatusNotFound, "No table in the sample data matches that question. Try asking about payments, merchants, refunds or mandates.")
 		return
 	}
 	out := askOut{Tables: make([]tableOut, 0, len(found))}

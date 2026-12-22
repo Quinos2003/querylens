@@ -20,10 +20,14 @@ import (
 type fakeRetrieval struct {
 	ports.RetrievalService
 	searches int
+	none     bool
 }
 
 func (f *fakeRetrieval) SearchTables(context.Context, string, int) ([]domain.ScoredTable, error) {
 	f.searches++
+	if f.none {
+		return nil, nil
+	}
 	return []domain.ScoredTable{{Schema: "public", Name: "transactions", Score: 0.6461}, {Schema: "public", Name: "merchants", Expanded: true}}, nil
 }
 
@@ -34,16 +38,21 @@ type fakeSQL struct {
 	genTables []string
 	ranMax    int
 	runs      int
+	generated bool
+
+	skipRejectAudit bool
 }
 
 func (f *fakeSQL) GenerateSQL(_ context.Context, _ string, tables []string) (ports.GenerateResult, error) {
 	f.genTables = tables
+	f.generated = true
 	return f.gen, f.genErr
 }
 
-func (f *fakeSQL) RunQuery(_ context.Context, sql string, max int) (domain.QueryResult, error) {
+func (f *fakeSQL) RunQuery(ctx context.Context, sql string, max int) (domain.QueryResult, error) {
 	f.ranMax = max
 	f.runs++
+	f.skipRejectAudit = domain.RejectAuditSkipped(ctx)
 	switch {
 	case strings.HasPrefix(strings.ToUpper(sql), "DELETE"):
 		return domain.QueryResult{}, domain.Reject(domain.RejectStatementType, "only SELECT is allowed, got DeleteStmt")
@@ -229,4 +238,19 @@ func mustRead(t *testing.T, name string) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func TestAskWithNoMatchingTableStopsBeforeGeneration(t *testing.T) {
+	svc := &fakeSQL{}
+	code, out := callAPI(t, newTestAPI(svc, &fakeRetrieval{none: true}, nil), "/api/ask", `{"question":"weather"}`, "application/json")
+	if code != 404 || !strings.Contains(out["error"].(string), "No table") || svc.generated {
+		t.Fatalf("status %d %v generated=%v", code, out, svc.generated)
+	}
+}
+
+func TestPlaygroundRequestsSkipRejectionAudit(t *testing.T) {
+	svc := &fakeSQL{}
+	if code, _ := call(t, svc, "/api/run", `{"sql":"DELETE FROM users"}`, "application/json"); code != 200 || !svc.skipRejectAudit {
+		t.Fatalf("status %d skip=%v", code, svc.skipRejectAudit)
+	}
 }
