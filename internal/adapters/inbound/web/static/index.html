@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>querylens playground</title>
+  <meta name="description" content="Ask a Postgres database questions in plain English. Every query is checked and runs read-only.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>querylens</h1>
+      <p class="tagline">Ask a payments database questions in plain English. Every generated query is parsed, checked and run read-only.</p>
+      <p class="dataset">The data is synthetic: UPI users, merchants, 200,000 transactions, refunds, AutoPay mandates and failure codes.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask a question</h2>
+      <form id="ask-form">
+        <label for="question" class="sr-only">Question</label>
+        <textarea id="question" rows="2" maxlength="500" placeholder="e.g. Which merchant categories have the highest refund rate?"></textarea>
+        <div class="row">
+          <button type="submit" id="ask-btn">Ask</button>
+          <span class="hint">Generation can take a few seconds.</span>
+        </div>
+      </form>
+      <div class="chips" id="examples" aria-label="Example questions"></div>
+    </section>
+
+    <section class="card" aria-labelledby="run-title">
+      <h2 id="run-title">Or write SQL yourself</h2>
+      <form id="run-form">
+        <label for="sql" class="sr-only">SQL</label>
+        <textarea id="sql" rows="3" maxlength="5000" spellcheck="false" placeholder="SELECT category, count(*) FROM merchants GROUP BY category"></textarea>
+        <div class="row">
+          <button type="submit" id="run-btn">Run</button>
+          <span class="hint">Only single read-only SELECTs get through.</span>
+        </div>
+      </form>
+      <div class="chips" id="attacks" aria-label="Try an attack"></div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="output" class="output" hidden>
+      <div class="card step" id="step-tables" hidden>
+        <h3><span class="n">1</span> Tables found by semantic search</h3>
+        <ul id="tables" class="tables"></ul>
+      </div>
+      <div class="card step" id="step-sql" hidden>
+        <h3><span class="n">2</span> SQL</h3>
+        <pre><code id="sql-out"></code></pre>
+        <p id="explanation" class="muted"></p>
+      </div>
+      <div class="card step" id="step-verdict">
+        <h3><span class="n">3</span> Safety verdict</h3>
+        <p id="verdict" class="verdict"></p>
+        <p id="verdict-detail" class="muted"></p>
+      </div>
+      <div class="card step" id="step-rows" hidden>
+        <h3><span class="n">4</span> Result</h3>
+        <p id="rows-meta" class="muted"></p>
+        <div class="table-wrap"><table id="rows"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Built with Go, pgvector and the Model Context Protocol. Source: <a href="https://github.com/Quinos2003/querylens">github.com/Quinos2003/querylens</a></p>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -211,6 +211,7 @@ func (s *SQL) RunQuery(ctx context.Context, sql string, maxRows int) (domain.Que
 	}
 	rows := res.RowCount
 	s.record(ctx, domain.AuditRecord{Tool: "run_query", SQL: v.SQL, Status: domain.AuditOK, EstCost: &cost, RowCount: &rows, Duration: time.Since(start)})
+	res.EstCost, res.Warnings = cost, v.Warnings
 	return res, nil
 }
 
@@ -224,7 +225,7 @@ func (s *SQL) recordReject(ctx context.Context, tool, sql string, err error, sta
 
 // record never fails the request: losing an audit row is better than refusing a read-only query.
 func (s *SQL) record(ctx context.Context, r domain.AuditRecord) {
-	if s.audit == nil {
+	if s.audit == nil || (r.Status == domain.AuditRejected && domain.RejectAuditSkipped(ctx)) {
 		return
 	}
 	if err := s.audit.Record(context.WithoutCancel(ctx), r); err != nil && !errors.Is(err, context.Canceled) {

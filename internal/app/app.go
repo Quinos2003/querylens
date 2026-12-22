@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -30,8 +31,9 @@ type App struct {
 	SQL       *service.SQL
 	Indexer   *service.Indexer
 
-	meta *pgxpool.Pool
-	data *pgxpool.Pool
+	meta  *pgxpool.Pool
+	data  *pgxpool.Pool
+	audit *postgres.AuditLog
 }
 
 func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error) {
@@ -44,7 +46,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error)
 		meta.Close()
 		return nil, fmt.Errorf("data database: %w", err)
 	}
-	a := &App{meta: meta, data: data}
+	a := &App{meta: meta, data: data, audit: postgres.NewAuditLog(meta)}
 
 	embedder, err := newEmbedder(cfg)
 	if err != nil {
@@ -76,9 +78,31 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error)
 
 	a.Retrieval = service.NewRetrieval(service.RetrievalConfig{MinScore: cfg.MinScore, DefaultSchema: defaultSchema}, embedder, schemaIdx, docIdx, introspector, guard)
 	a.SQL = service.NewSQL(service.SQLConfig{MaxRows: cfg.MaxRows, MaxCost: cfg.MaxCost}, guard,
-		postgres.NewPlanner(data, limits), postgres.NewExecutor(data, limits), generator, a.Retrieval, postgres.NewAuditLog(meta), log)
+		postgres.NewPlanner(data, limits), postgres.NewExecutor(data, limits), generator, a.Retrieval, a.audit, log)
 	a.Indexer = service.NewIndexer(embedder, schemaIdx, docIdx, introspector, chk, guard)
 	return a, nil
+}
+
+// PruneAudit keeps query_audit within retention and maxRows, now and then every interval until ctx ends.
+// Zero for both keeps rows forever.
+func (a *App) PruneAudit(ctx context.Context, retention time.Duration, maxRows int, interval time.Duration, log *slog.Logger) {
+	if retention <= 0 && maxRows <= 0 {
+		return
+	}
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		if n, err := a.audit.Prune(ctx, retention, maxRows); err != nil && ctx.Err() == nil {
+			log.Warn("audit prune failed", "err", err)
+		} else if n > 0 {
+			log.Info("pruned audit rows", "rows", n, "older_than", retention, "max_rows", maxRows)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
 
 func (a *App) Close() {

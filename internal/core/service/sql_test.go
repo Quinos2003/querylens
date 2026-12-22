@@ -43,7 +43,7 @@ func TestRunQueryHappyPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.RowCount != 1 || f.exec.seen[0] != "SELECT 1 LIMIT 100" || f.exec.maxRows[0] != 100 {
+	if res.RowCount != 1 || res.EstCost != 10 || f.exec.seen[0] != "SELECT 1 LIMIT 100" || f.exec.maxRows[0] != 100 {
 		t.Fatalf("executed %v with %v", f.exec.seen, f.exec.maxRows)
 	}
 	if f.plan.seen[0] != "SELECT 1 LIMIT 100" {
@@ -296,5 +296,25 @@ func TestGenerateSQLUnknownTables(t *testing.T) {
 	}
 	if len(gen.requests) != 0 {
 		t.Fatal("generator called without schema context")
+	}
+}
+
+func TestRejectAuditCanBeSkippedPerRequest(t *testing.T) {
+	f := newSQLFixture(t, nil)
+	ctx := domain.WithoutRejectAudit(context.Background())
+	if _, err := f.svc.RunQuery(ctx, "DELETE FROM users", 0); err == nil {
+		t.Fatal("DELETE accepted")
+	}
+	if len(f.audit.records) != 0 {
+		t.Fatalf("rejection audited: %+v", f.audit.records)
+	}
+	if _, err := f.svc.RunQuery(ctx, "SELECT 1", 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.audit.records) != 1 || f.audit.records[0].Status != domain.AuditOK {
+		t.Fatalf("successful query must still be audited: %+v", f.audit.records)
+	}
+	if _, err := f.svc.RunQuery(context.Background(), "DELETE FROM users", 0); err == nil || lastAudit(t, f.audit).Status != domain.AuditRejected {
+		t.Fatal("unmarked rejection must be audited")
 	}
 }

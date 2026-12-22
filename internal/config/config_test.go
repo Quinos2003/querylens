@@ -25,7 +25,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.MaxRows != 200 || c.EmbedDim != 1536 || c.StatementTimeout != 5*time.Second {
+	if c.MaxRows != 200 || c.EmbedDim != 1536 || c.StatementTimeout != 5*time.Second || c.AuditRetention != 7*24*time.Hour || c.AuditMaxRows != 20000 {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 	if len(c.AllowedTables) != 1 || c.AllowedTables[0] != "public.*" {
@@ -139,9 +139,13 @@ func TestHTTPSecuritySettings(t *testing.T) {
 	t.Setenv("QUERYLENS_API_KEYS", " Key-One-0123456789abcdef ,, key-two-0123456789abcdef ")
 	t.Setenv("QUERYLENS_TRUST_PROXY", "true")
 	t.Setenv("QUERYLENS_GENERATE_DAILY_CAP", "0")
+	if c.Playground {
+		t.Fatal("playground must be opt-in")
+	}
+	t.Setenv("QUERYLENS_PLAYGROUND", "true")
 	t.Setenv("QUERYLENS_CLIENT_IP_HEADER", " CF-Connecting-IP ")
 	t.Setenv("QUERYLENS_TRUSTED_HOPS", "3")
-	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 || c.ClientIPHeader != "CF-Connecting-IP" || c.TrustedHops != 3 {
+	if c, err = Load(); err != nil || len(c.APIKeys) != 2 || !c.Playground || c.APIKeys[0] != "Key-One-0123456789abcdef" || !c.TrustProxy || c.GenerateDailyCap != 0 || c.ClientIPHeader != "CF-Connecting-IP" || c.TrustedHops != 3 {
 		t.Fatalf("explicit: keys=%q %+v %v", c.APIKeys, c, err)
 	}
 	t.Setenv("QUERYLENS_TRUSTED_HOPS", "0")
@@ -174,5 +178,30 @@ func TestHTTPRefusesPublicBindWithoutKeys(t *testing.T) {
 	t.Setenv("QUERYLENS_API_KEYS", "key-one-0123456789abcdef")
 	if _, err := Load(); err != nil {
 		t.Fatalf("public bind with keys refused: %v", err)
+	}
+}
+
+func TestAuditRetention(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	t.Setenv("QUERYLENS_AUDIT_RETENTION", "0")
+	if c, err := Load(); err != nil || c.AuditRetention != 0 {
+		t.Fatalf("zero retention: %v %v", c.AuditRetention, err)
+	}
+	t.Setenv("QUERYLENS_AUDIT_MAX_ROWS", "0")
+	if c, err := Load(); err != nil || c.AuditMaxRows != 0 {
+		t.Fatalf("zero row cap: %v %v", c.AuditMaxRows, err)
+	}
+	t.Setenv("QUERYLENS_AUDIT_MAX_ROWS", "-5")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_AUDIT_MAX_ROWS") {
+		t.Fatalf("negative row cap accepted: %v", err)
+	}
+	t.Setenv("QUERYLENS_AUDIT_MAX_ROWS", "")
+	for _, bad := range []string{"-1h", "week"} {
+		t.Setenv("QUERYLENS_AUDIT_RETENTION", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_AUDIT_RETENTION") {
+			t.Fatalf("%q accepted: %v", bad, err)
+		}
 	}
 }

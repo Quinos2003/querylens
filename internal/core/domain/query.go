@@ -30,4 +30,7 @@ type QueryResult struct {
 	RowCount  int
 	Truncated bool
 	Duration  time.Duration
+	// EstCost and Warnings come from the checks that ran before execution.
+	EstCost  float64
+	Warnings []string
 }

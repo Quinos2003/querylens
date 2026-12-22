@@ -1,6 +1,23 @@
 package domain
 
-import "time"
+import (
+	"context"
+	"time"
+)
+
+type skipRejectAuditKey struct{}
+
+// WithoutRejectAudit marks a request whose rejected queries should not be audited, such as anonymous
+// playground traffic, where every blocked attempt would otherwise add a row.
+func WithoutRejectAudit(ctx context.Context) context.Context {
+	return context.WithValue(ctx, skipRejectAuditKey{}, true)
+}
+
+// RejectAuditSkipped reports whether WithoutRejectAudit marked ctx.
+func RejectAuditSkipped(ctx context.Context) bool {
+	skip, _ := ctx.Value(skipRejectAuditKey{}).(bool)
+	return skip
+}
 
 type AuditStatus string
 

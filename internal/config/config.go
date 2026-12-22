@@ -18,7 +18,11 @@ type Config struct {
 	MaxRows          int
 	MaxCost          float64
 	StatementTimeout time.Duration
-	MinScore         float64
+	// AuditRetention is how long query_audit rows are kept by the server; 0 keeps them forever.
+	AuditRetention time.Duration
+	// AuditMaxRows keeps only the newest rows of query_audit; 0 means no row cap.
+	AuditMaxRows int
+	MinScore     float64
 
 	EmbedProvider string
 	EmbedModel    string
@@ -50,6 +54,8 @@ type Config struct {
 	RateLimitPerMin  int
 	RateLimitBurst   int
 	GenerateDailyCap int
+	// Playground serves the anonymous public web page at / on the HTTP transport; off unless enabled.
+	Playground bool
 }
 
 func Load() (Config, error) {
@@ -78,6 +84,12 @@ func Load() (Config, error) {
 	}
 	if c.MaxCost, err = strconv.ParseFloat(getenv("QUERYLENS_MAX_COST", "100000"), 64); err != nil || c.MaxCost <= 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_MAX_COST must be a positive number"))
+	}
+	if c.AuditRetention, err = time.ParseDuration(getenv("QUERYLENS_AUDIT_RETENTION", "168h")); err != nil || c.AuditRetention < 0 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_AUDIT_RETENTION must be a duration such as 168h, or 0 to keep audit rows forever"))
+	}
+	if c.AuditMaxRows, err = strconv.Atoi(getenv("QUERYLENS_AUDIT_MAX_ROWS", "20000")); err != nil || c.AuditMaxRows < 0 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_AUDIT_MAX_ROWS must be 0 (no cap) or a positive integer"))
 	}
 	if c.StatementTimeout, err = time.ParseDuration(getenv("QUERYLENS_STATEMENT_TIMEOUT", "5s")); err != nil || c.StatementTimeout <= 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_STATEMENT_TIMEOUT must be a positive duration"))
@@ -130,6 +142,9 @@ func Load() (Config, error) {
 	}
 	if c.GenerateDailyCap, err = strconv.Atoi(getenv("QUERYLENS_GENERATE_DAILY_CAP", "200")); err != nil || c.GenerateDailyCap < 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_GENERATE_DAILY_CAP must be 0 (unlimited) or a positive integer"))
+	}
+	if c.Playground, err = strconv.ParseBool(getenv("QUERYLENS_PLAYGROUND", "false")); err != nil {
+		errs = append(errs, fmt.Errorf("QUERYLENS_PLAYGROUND must be true or false"))
 	}
 	for _, k := range c.APIKeys {
 		if len(k) < 20 {

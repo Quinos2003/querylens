@@ -7,3 +7,4 @@ coverage.out
 deploy/docker-compose.yml
 .env.*
 !.env.example
+docs/*.png
