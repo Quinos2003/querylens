@@ -96,9 +96,10 @@ func TestEndToEndOverMCP(t *testing.T) {
 		t.Fatal("search_docs returned nothing")
 	}
 
+	// The window ends at the newest transaction, not now(): seed timestamps are relative to seeding time.
 	query := `SELECT m.name, count(*) FILTER (WHERE t.status = 'FAILED')::float / count(*) AS failure_rate
 	          FROM transactions t JOIN merchants m ON m.id = t.merchant_id
-	          WHERE t.created_at > now() - interval '7 days'
+	          WHERE t.created_at > (SELECT max(created_at) FROM transactions) - interval '7 days'
 	          GROUP BY m.name ORDER BY failure_rate DESC`
 	out, _, _ = call("explain_query", map[string]any{"sql": query})
 	if out["total_cost"].(float64) <= 0 {
