@@ -427,7 +427,14 @@ All config is environment variables. `.env.example` lists them.
 | `ANTHROPIC_API_KEY` | | Needed when `QUERYLENS_LLM_PROVIDER=anthropic` |
 | `QUERYLENS_DOCS_DIR` | `./docs` | Documents to ingest |
 | `QUERYLENS_TRANSPORT` | `stdio` | `stdio` or `http` |
-| `QUERYLENS_HTTP_ADDR` | `127.0.0.1:8080` | Listen address for `http` transport. The transport has no authentication, so it binds to loopback by default |
+| `QUERYLENS_HTTP_ADDR` | `127.0.0.1:8080` | Listen address for `http` transport. The MCP endpoint is `/mcp`, with an open `/healthz`. A non-loopback address is refused unless `QUERYLENS_API_KEYS` is set |
+| `QUERYLENS_API_KEYS` | | Comma-separated bearer keys (20+ characters each) for the HTTP transport. Clients send `Authorization: Bearer <key>` |
+| `QUERYLENS_TRUST_PROXY` | `false` | Believe forwarding headers when working out the client IP for rate limiting. Enable only behind a proxy you control (e.g. Render) |
+| `QUERYLENS_CLIENT_IP_HEADER` | | With `QUERYLENS_TRUST_PROXY`, read the client IP from this header, which the edge must set and overwrite (`CF-Connecting-IP` on Render). If it is missing or not an IP, the socket address is used |
+| `QUERYLENS_TRUSTED_HOPS` | `1` | With `QUERYLENS_TRUST_PROXY` and no client IP header: how many proxies append to `X-Forwarded-For`; the client is that many entries from the right |
+| `QUERYLENS_RATE_LIMIT_PER_MIN` | `30` | Requests per minute per API key and per client IP, when keys are set |
+| `QUERYLENS_RATE_LIMIT_BURST` | `10` | Burst allowance for the same limits |
+| `QUERYLENS_GENERATE_DAILY_CAP` | `200` | `generate_sql` calls per UTC day on the HTTP transport, to protect a free LLM quota. Best effort: it is kept in process memory, so it resets on restart or a free-tier wake, and one call can make several LLM requests when generation retries. `0` means unlimited |
 
 `QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means `DROP SCHEMA querylens CASCADE` and re-indexing; querylens refuses to start with a mismatched model or dimension.
 
@@ -595,7 +602,7 @@ Then re-run `make up-ollama` / `make pull-llm`. The fix lives in the container's
 - [ ] Row-level redaction for columns tagged as PII
 - [ ] ClickHouse and Trino as additional data sources
 - [ ] Eval harness with an accuracy score over a labelled question set, run against the live API
-- [ ] Authentication for the streamable HTTP transport
+- [x] Authentication and rate limits for the streamable HTTP transport
 - [ ] OpenTelemetry traces and Prometheus metrics
 
 ---
