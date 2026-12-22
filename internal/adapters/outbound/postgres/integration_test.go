@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Quinos2003/querylens/internal/core/domain"
@@ -335,12 +336,66 @@ func TestAuditTruncatesAndPrunes(t *testing.T) {
 	if _, err := e.meta.Exec(ctx, "UPDATE querylens.query_audit SET created_at = now() - interval '8 days' WHERE id = $1", id); err != nil {
 		t.Fatal(err)
 	}
-	pruned, err := log.Prune(ctx, 7*24*time.Hour)
+	pruned, err := log.Prune(ctx, 7*24*time.Hour, 0)
 	if err != nil || pruned < 1 {
 		t.Fatalf("pruned = %d err = %v", pruned, err)
 	}
 	if err := e.meta.QueryRow(ctx, "SELECT count(*) FROM querylens.query_audit WHERE id = $1", id).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("old row still there: %d %v", n, err)
+	}
+}
+
+// Uses its own database: trimming to the newest rows would otherwise empty a developer's audit table.
+func TestAuditPruneKeepsNewestRows(t *testing.T) {
+	dsn := os.Getenv("QUERYLENS_META_DSN")
+	if dsn == "" {
+		t.Skip("QUERYLENS_META_DSN not set")
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close(ctx)
+	const db = "querylens_audit_it"
+	drop := func() { _, _ = admin.Exec(ctx, `DROP DATABASE IF EXISTS `+db+` WITH (FORCE)`) }
+	drop()
+	t.Cleanup(drop)
+	if _, err := admin.Exec(ctx, `CREATE DATABASE `+db); err != nil {
+		t.Fatal(err)
+	}
+	c := admin.Config()
+	meta, err := OpenMeta(ctx, fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable", c.User, c.Password, c.Host, c.Port, db))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer meta.Close()
+	if err := Migrate(ctx, meta, 8, "fake-it"); err != nil {
+		t.Fatal(err)
+	}
+	log := NewAuditLog(meta)
+	for i := range 5 {
+		if err := log.Record(ctx, domain.AuditRecord{Tool: "run_query", SQL: fmt.Sprintf("SELECT %d", i), Status: domain.AuditOK}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var newest int64
+	if err := meta.QueryRow(ctx, "SELECT max(id) FROM querylens.query_audit").Scan(&newest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := log.Prune(ctx, 0, 3); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	var top int64
+	if err := meta.QueryRow(ctx, "SELECT count(*), max(id) FROM querylens.query_audit").Scan(&n, &top); err != nil || n != 3 || top != newest {
+		t.Fatalf("rows = %d newest = %d (want 3, %d) err = %v", n, top, newest, err)
+	}
+	if _, err := log.Prune(ctx, 0, 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := meta.QueryRow(ctx, "SELECT count(*) FROM querylens.query_audit").Scan(&n); err != nil || n != 3 {
+		t.Fatalf("second prune changed count to %d: %v", n, err)
 	}
 }
 
