@@ -80,3 +80,39 @@ func TestSeedRejectsWeakSettings(t *testing.T) {
 		t.Fatal("bad role name accepted")
 	}
 }
+
+func TestSeedRefusesPrivilegedReadOnlyRole(t *testing.T) {
+	dsn := os.Getenv("QUERYLENS_META_DSN")
+	if dsn == "" {
+		t.Skip("QUERYLENS_META_DSN not set")
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close(ctx)
+	const db = seedDB + "_priv"
+	drop := func() { _, _ = admin.Exec(ctx, `DROP DATABASE IF EXISTS `+db+` WITH (FORCE)`) }
+	drop()
+	t.Cleanup(drop)
+	if _, err := admin.Exec(ctx, `CREATE DATABASE `+db); err != nil {
+		t.Fatal(err)
+	}
+	c := admin.Config()
+	ownerDSN := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable", c.User, c.Password, c.Host, c.Port, db)
+
+	err = Seed(ctx, ownerDSN, seed.Files, SeedOptions{ReadOnlyRole: c.User, ReadOnlyPassword: seedPass, Force: true})
+	if err == nil || !strings.Contains(err.Error(), "refusing to use role") {
+		t.Fatalf("seeding with the connecting user as read-only role: err = %v", err)
+	}
+	var readOnly bool
+	if err := admin.QueryRow(ctx, `SELECT coalesce(bool_or(cfg = 'default_transaction_read_only=on'), false)
+		FROM pg_db_role_setting s JOIN pg_roles r ON r.oid = s.setrole, unnest(s.setconfig) cfg
+		WHERE r.rolname = $1`, c.User).Scan(&readOnly); err != nil {
+		t.Fatal(err)
+	}
+	if readOnly {
+		t.Fatal("connecting user was switched to read-only sessions")
+	}
+}
