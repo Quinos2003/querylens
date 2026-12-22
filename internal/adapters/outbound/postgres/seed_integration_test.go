@@ -102,9 +102,22 @@ func TestSeedRefusesPrivilegedReadOnlyRole(t *testing.T) {
 	c := admin.Config()
 	ownerDSN := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable", c.User, c.Password, c.Host, c.Port, db)
 
+	owner, err := pgx.Connect(ctx, ownerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer owner.Close(ctx)
+	if _, err := owner.Exec(ctx, `CREATE TABLE public.users (id int); INSERT INTO public.users VALUES (1)`); err != nil {
+		t.Fatal(err)
+	}
+
 	err = Seed(ctx, ownerDSN, seed.Files, SeedOptions{ReadOnlyRole: c.User, ReadOnlyPassword: seedPass, Force: true})
-	if err == nil || !strings.Contains(err.Error(), "refusing to use role") {
+	if !errors.Is(err, ErrPrivilegedRole) {
 		t.Fatalf("seeding with the connecting user as read-only role: err = %v", err)
+	}
+	var rows int
+	if err := owner.QueryRow(ctx, `SELECT count(*) FROM public.users`).Scan(&rows); err != nil || rows != 1 {
+		t.Fatalf("refused seed touched existing data: rows = %d err = %v", rows, err)
 	}
 	var readOnly bool
 	if err := admin.QueryRow(ctx, `SELECT coalesce(bool_or(cfg = 'default_transaction_read_only=on'), false)
