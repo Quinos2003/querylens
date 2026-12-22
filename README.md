@@ -16,28 +16,6 @@ The HTTP transport also serves a small web playground: ask a question and see th
 
 ---
 
-## Contents
-
-- [Why](#why)
-- [Features](#features)
-- [Architecture](#architecture)
-- [How a question flows through the system](#how-a-question-flows-through-the-system)
-- [MCP tools](#mcp-tools)
-- [Data model](#data-model)
-- [The SQL safety model](#the-sql-safety-model)
-- [RAG: how retrieval works](#rag-how-retrieval-works)
-- [Project layout](#project-layout)
-- [Configuration](#configuration)
-- [Quickstart](#quickstart)
-- [Connecting an MCP client](#connecting-an-mcp-client)
-- [Deploy your own](#deploy-your-own)
-- [Sample dataset](#sample-dataset)
-- [Testing](#testing)
-- [Troubleshooting](#troubleshooting)
-- [Roadmap](#roadmap)
-
----
-
 ## Why
 
 Pointing an LLM at a database usually fails in one of three ways:
@@ -65,9 +43,7 @@ querylens addresses each:
 - Vector storage and HNSW search via **pgvector**
 - Document ingestion with token-aware chunking and overlap (Markdown, plain text)
 - SQL generation with schema-grounded prompts via any **OpenAI-compatible** API (local Ollama by default, free; or Gemini, Groq, OpenRouter) or **Claude**
-- SQL validation using `pg_query_go`, the actual Postgres parser, not regexes
-- `EXPLAIN`-based cost gate before execution
-- Execution under a dedicated read-only role with `statement_timeout` and a hard row cap
+- SQL guard on `pg_query_go` (the real Postgres parser), an `EXPLAIN` cost gate, and execution under a read-only role with a timeout and row cap ([details](#the-sql-safety-model))
 - Audit log of every generated and executed query
 - Indexer CLI to (re)build schema embeddings and ingest documents
 - Docker Compose setup with Postgres + pgvector and a synthetic UPI payments dataset
@@ -76,69 +52,9 @@ querylens addresses each:
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Client
-        C[MCP client<br/>Claude Desktop / Claude Code]
-    end
+![querylens architecture](docs/img/architecture.svg)
 
-    subgraph querylens["querylens (Go)"]
-        T[MCP tool handlers]
-        R[Retriever]
-        G[SQL generator]
-        V[SQL guard]
-        X[Executor]
-        E[Embedder]
-        A[Audit log]
-    end
-
-    subgraph External
-        LLM[LLM: Ollama / OpenAI-compatible<br/>or Claude]
-        EMB[OpenAI / Ollama<br/>embeddings]
-    end
-
-    subgraph Postgres
-        META[(querylens schema<br/>schema_embeddings<br/>doc_chunks<br/>query_audit)]
-        DATA[(Target data<br/>read-only role)]
-    end
-
-    C <-->|stdio / HTTP| T
-    T --> R
-    T --> G
-    T --> V
-    T --> X
-    R --> E
-    E --> EMB
-    R --> META
-    G --> LLM
-    G --> R
-    V -->|EXPLAIN| DATA
-    X --> DATA
-    T --> A
-    A --> META
-```
-
-```
-                    ┌──────────────────────────────┐
-                    │          MCP client          │
-                    └──────────────┬───────────────┘
-                                   │ stdio / streamable HTTP
-┌──────────────────────────────────▼───────────────────────────────────┐
-│ querylens                                                            │
-│                                                                      │
-│  tools ──► retriever ──► embedder ──► OpenAI / Ollama                │
-│    │           │                                                     │
-│    │           └──────► pgvector (schema_embeddings, doc_chunks)     │
-│    │                                                                 │
-│    ├────► generator ──► LLM (Ollama / OpenAI-compat / Claude)        │
-│    │                                                                 │
-│    ├────► sqlguard ──► parse ─► allowlist ─► limit ─► EXPLAIN cost   │
-│    │                                                                 │
-│    └────► executor ──► read-only role, statement_timeout, row cap    │
-│                                                                      │
-│  audit log ──► query_audit                                           │
-└──────────────────────────────────────────────────────────────────────┘
-```
+*Inbound adapters (MCP, web, CLI) call core services through ports; outbound adapters own Postgres, the SQL guard, the LLM and embeddings. The core imports only the standard library, enforced by a test.*
 
 Two separate database connections are used on purpose:
 
@@ -157,37 +73,7 @@ Metadata and target data can live in the same Postgres instance (default for loc
 
 Question: *"Which merchants had the most failed payments last week?"*
 
-```mermaid
-sequenceDiagram
-    participant U as MCP client
-    participant Q as querylens
-    participant P as pgvector
-    participant L as LLM
-    participant D as Postgres (read-only)
-
-    U->>Q: search_tables("failed payments by merchant")
-    Q->>P: embed query, HNSW cosine search
-    P-->>Q: transactions, merchants, failure_codes
-    Q-->>U: ranked tables + descriptions
-
-    U->>Q: generate_sql(question)
-    Q->>P: retrieve relevant schemas + doc chunks
-    Q->>L: prompt(question, schemas, examples)
-    L-->>Q: SQL + reasoning
-    Q->>Q: sqlguard.Validate (parse, allowlist, limit)
-    Q->>D: EXPLAIN (plan + cost, nothing executes)
-    Note over Q,L: guard, planner or cost failure is fed back to the LLM for a retry
-    Q-->>U: SQL, tables used, estimated cost, warnings
-
-    U->>Q: run_query(sql)
-    Q->>Q: sqlguard.Validate again (never trust input)
-    Q->>D: EXPLAIN (FORMAT JSON)
-    D-->>Q: estimated cost / rows
-    Q->>D: SET statement_timeout; SELECT ... LIMIT n
-    D-->>Q: rows
-    Q->>P: write audit record
-    Q-->>U: rows + executed SQL + timing
-```
+![One question through querylens](docs/img/request-flow.svg)
 
 `run_query` re-validates its input even though `generate_sql` already did. The client can send any SQL to `run_query`, so it is treated as untrusted every time.
 
@@ -292,6 +178,8 @@ Each column is also embedded on its own, with its comment and its table's commen
 ## The SQL safety model
 
 Every SQL string from `generate_sql`, `validate_sql`, `explain_query` and `run_query` passes through the guard (`adapters/outbound/pgquery`) in this order. Any failure rejects the query with a structured reason.
+
+![SQL safety pipeline: each check and its reject code](docs/img/safety-pipeline.svg)
 
 | # | Check | How |
 |---|---|---|
