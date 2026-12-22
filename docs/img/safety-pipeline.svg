@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 372 1310" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" style="--flow-cycle: 7.920s; width: 372px; height: 1310px; min-width: 0px;" width="372" height="1310" xmlns="http://www.w3.org/2000/svg" data-theme="light"><style>
+<svg viewBox="0 0 896 416" data-layout-contract="readable-v2" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" style="--flow-cycle: 9.000s; width: 896px; height: 416px; min-width: 0px;" width="896" height="416" xmlns="http://www.w3.org/2000/svg" data-theme="light"><style>
 /*
 JetBrains Mono variable WOFF2 subsets from Google Fonts service revision v24.
 These fixed bytes are shared by the viewer and its SVG/raster exports.
@@ -443,200 +443,200 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 }
 @keyframes archify-relay-ripple { 
   0% { r: 2px; opacity: var(--flow-peak, 0.6); }
-  9.47%, 100% { r: 20px; opacity: 0; }
+  8.333%, 100% { r: 20px; opacity: 0; }
 }
 @keyframes archify-relay-comet-0 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-0 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-1 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-1 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-2 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-2 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-3 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-3 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-4 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-4 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-5 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-5 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-6 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  1.333% { opacity: var(--flow-peak, 0.9); }
+  16.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  18.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-6 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  16.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  26.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-7 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-7 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-8 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-8 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-9 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-9 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-10 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  1.061% { opacity: var(--flow-peak, 0.9); }
-  5.303% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  7.323%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  0.933% { opacity: var(--flow-peak, 0.9); }
+  4.667% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.444%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-10 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  5.303% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  16.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  4.667% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  14.667%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-node-0 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
   0% { filter: var(--ambient-node-base-filter, none); }
-  1.515%, 5.303% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  15.152% { filter: var(--ambient-node-base-filter, none); }
+  1.333%, 4.667% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  13.333% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-1 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  5.303% { filter: var(--ambient-node-base-filter, none); }
-  6.818%, 10.606% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  20.455% { filter: var(--ambient-node-base-filter, none); }
+  4.667% { filter: var(--ambient-node-base-filter, none); }
+  6%, 9.333% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  18% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-2 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  11.869% { filter: var(--ambient-node-base-filter, none); }
-  13.384%, 17.172% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  27.02% { filter: var(--ambient-node-base-filter, none); }
+  10.444% { filter: var(--ambient-node-base-filter, none); }
+  11.778%, 15.111% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  23.778% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-3 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  18.434% { filter: var(--ambient-node-base-filter, none); }
-  19.949%, 23.737% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  33.586% { filter: var(--ambient-node-base-filter, none); }
+  16.222% { filter: var(--ambient-node-base-filter, none); }
+  17.556%, 20.889% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  29.556% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-4 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  25% { filter: var(--ambient-node-base-filter, none); }
-  26.515%, 30.303% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  40.152% { filter: var(--ambient-node-base-filter, none); }
+  22% { filter: var(--ambient-node-base-filter, none); }
+  23.333%, 26.667% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  35.333% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-5 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  31.566% { filter: var(--ambient-node-base-filter, none); }
-  33.081%, 36.869% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  46.717% { filter: var(--ambient-node-base-filter, none); }
+  27.778% { filter: var(--ambient-node-base-filter, none); }
+  29.111%, 32.444% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  41.111% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-6 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  38.131% { filter: var(--ambient-node-base-filter, none); }
-  39.646%, 43.434% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  53.283% { filter: var(--ambient-node-base-filter, none); }
+  45.556% { filter: var(--ambient-node-base-filter, none); }
+  46.889%, 50.222% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  58.889% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-7 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  44.697% { filter: var(--ambient-node-base-filter, none); }
-  46.212%, 50% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  59.848% { filter: var(--ambient-node-base-filter, none); }
+  51.333% { filter: var(--ambient-node-base-filter, none); }
+  52.667%, 56% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  64.667% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-8 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  51.263% { filter: var(--ambient-node-base-filter, none); }
-  52.778%, 56.566% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  66.414% { filter: var(--ambient-node-base-filter, none); }
+  57.111% { filter: var(--ambient-node-base-filter, none); }
+  58.444%, 61.778% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  70.444% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-9 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  57.828% { filter: var(--ambient-node-base-filter, none); }
-  59.343%, 63.131% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  72.98% { filter: var(--ambient-node-base-filter, none); }
+  62.889% { filter: var(--ambient-node-base-filter, none); }
+  64.222%, 67.556% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  76.222% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-10 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  64.394% { filter: var(--ambient-node-base-filter, none); }
-  65.909%, 69.697% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  79.545% { filter: var(--ambient-node-base-filter, none); }
+  68.667% { filter: var(--ambient-node-base-filter, none); }
+  70%, 73.333% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  82% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-11 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  70.96% { filter: var(--ambient-node-base-filter, none); }
-  72.475%, 76.263% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  86.111% { filter: var(--ambient-node-base-filter, none); }
+  74.444% { filter: var(--ambient-node-base-filter, none); }
+  75.778%, 79.111% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  87.778% { filter: var(--ambient-node-base-filter, none); }
 }
 svg[data-node-ui] [data-node-id] &gt; rect:not(.c-mask) { stroke-width: 1.25px; }
 :is([data-theme="dark"] svg[data-node-ui], svg[data-node-ui][data-theme="dark"]) [data-node-id] &gt; rect:not(.c-mask).c-frontend { fill: color-mix(in srgb, var(--frontend-stroke) 13%, var(--mask)); stroke: color-mix(in srgb, var(--frontend-stroke) 72%, var(--mask)); }
@@ -658,7 +658,7 @@ svg[data-node-ui] g[data-edge-from] &gt; rect.c-mask { rx: 7px; stroke: var(--la
 svg[data-node-ui][data-preset="blueprint"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] &gt; rect.c-mask, .phase-chip) { rx: 2px; }
 svg[data-node-ui][data-preset="editorial"] :is([data-graph-role="structural-frame-label-mask"], g[data-edge-from] &gt; rect.c-mask, .phase-chip) { rx: 3px; }
 :root, svg { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec; --text: #111827; --text-muted: #5b6474; --text-dim: #9aa3b2; --text-faint: #6b7280; --panel: #ffffff; --panel-border: #e5e7eb; --lane-fill: rgba(248, 250, 252, 0.65); --lane-stroke: #cbd5e1; --arrow: #64748b; --arrow-emphasis: #059669; --arrow-security: #b43b57; --arrow-dashed: #6d4fc2; --edge-label: #5b6474; --mask: #ffffff; --frontend-fill: rgba(34, 211, 238, 0.15); --frontend-stroke: #0891b2; --backend-fill: rgba(52, 211, 153, 0.18); --backend-stroke: #059669; --database-fill: rgba(167, 139, 250, 0.2); --database-stroke: #7c3aed; --cloud-fill: rgba(251, 191, 36, 0.18); --cloud-stroke: #d97706; --security-fill: rgba(251, 113, 133, 0.15); --security-stroke: #e11d48; --messagebus-fill: rgba(251, 146, 60, 0.15); --messagebus-stroke: #ea580c; --external-fill: rgba(148, 163, 184, 0.18); --external-stroke: #64748b; --toolbar-bg: rgba(255, 255, 255, 0.92); --toolbar-border: #cbd5e1; --toolbar-text: #334155; --toolbar-hover: #ffffff; --toolbar-menu-bg: #ffffff; --reader-accent: #077f9c; --flow-cycle: ; --flow-halo-peak: ; --flow-glow-peak: ; --flow-tail-peak: ; --flow-head-peak: ; --flow-wake-peak: ; --flow-ripple-peak: ; --flow-peak: ; }
-</style><rect x="0" y="0" width="372" height="1310" fill="#f4f5f7"/><metadata id="archify-software-notices">NOTICE
+</style><rect x="0" y="0" width="896" height="416" fill="#f4f5f7"/><metadata id="archify-software-notices">NOTICE
 Archify
 Copyright (c) 2026 tt-a1i (Archify)
 Copyright (c) 2025 Cocoon AI
@@ -1024,7 +1024,7 @@ The Atlas 3D view includes the unmodified minified build of
 License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
-        <title id="archify-diagram-title">Every query passes the guard, the planner and a read-only transaction</title>
+        <title id="archify-diagram-title">Every query: guard, planner, read-only execution</title>
         <desc id="archify-diagram-description">A workflow diagram generated by Archify.</desc>
         <!-- Definitions -->
         <defs>
@@ -1070,174 +1070,179 @@ opened. The complete license is preserved in
         <rect width="100%" height="100%" fill="url(#grid)"/>
 
         <!-- Swimlanes -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="316" height="1134" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / SQL guard → planner → read-only execution</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="840" height="106" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / Guard (pg_query_go AST)</text>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="178" width="840" height="114" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="200" class="t-muted" font-size="10" font-weight="600">02 / Rewrite, plan, execute</text>
 
         <!-- Phase headers -->
 
 
         <!-- Workflow groups -->
-
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-0" x="192" y="216" width="224" height="72" rx="9" class="c-security-group" stroke-width="1"/>
+        <text x="202" y="214" class="t-security" font-size="7" font-weight="600">Planner</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-1" x="472" y="216" width="394" height="72" rx="9" class="c-lane" stroke-width="1"/>
+        <text x="482" y="214" class="t-backend" font-size="7" font-weight="600">Execution (read-only role)</text>
 
         <!-- Edge paths -->
-        <path data-edge-from="input" data-edge-to="parse" data-edge-key="0" data-edge-id="e1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,138;198,166" d="M 198 138 L 198 166" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="plan" data-edge-to="cost" data-edge-key="1" data-edge-id="e10" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,1006;198,1034" d="M 198 1006 L 198 1034" class="a-default" data-animate="edge" style="--step: 9;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="cost" data-edge-to="exec" data-edge-key="2" data-edge-id="e11" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,1102;198,1130" d="M 198 1102 L 198 1130" class="a-emphasis" data-animate="edge" style="--step: 10;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="parse" data-edge-to="single" data-edge-key="3" data-edge-id="e2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,234;198,262" d="M 198 234 L 198 262" class="a-default" data-animate="edge" style="--step: 1;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="single" data-edge-to="select" data-edge-key="4" data-edge-id="e3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,330;198,358" d="M 198 330 L 198 358" class="a-default" data-animate="edge" style="--step: 2;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="select" data-edge-to="cte" data-edge-label="walk AST" data-edge-key="5" data-edge-id="e4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,426;198,464" d="M 198 426 L 198 464" class="a-default" data-animate="edge" style="--step: 3;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="cte" data-edge-to="locking" data-edge-key="6" data-edge-id="e5" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,532;198,560" d="M 198 532 L 198 560" class="a-default" data-animate="edge" style="--step: 4;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="locking" data-edge-to="allow" data-edge-key="7" data-edge-id="e6" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,628;198,656" d="M 198 628 L 198 656" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="allow" data-edge-to="funcs" data-edge-key="8" data-edge-id="e7" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,724;198,752" d="M 198 724 L 198 752" class="a-default" data-animate="edge" style="--step: 6;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="funcs" data-edge-to="limit" data-edge-label="accepted" data-edge-key="9" data-edge-id="e8" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,820;198,858" d="M 198 820 L 198 858" class="a-default" data-animate="edge" style="--step: 7;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="limit" data-edge-to="plan" data-edge-key="10" data-edge-id="e9" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="198,910;198,938" d="M 198 910 L 198 938" class="a-default" data-animate="edge" style="--step: 8;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="parse" data-edge-to="single" data-edge-key="0" data-edge-id="e0" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="164,120;196,120" d="M 164 120 L 196 120" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="single" data-edge-to="select" data-edge-key="1" data-edge-id="e1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="288,120;320,120" d="M 288 120 L 320 120" class="a-default" data-animate="edge" style="--step: 1;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cap" data-edge-to="rollback" data-edge-key="2" data-edge-id="e10" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="726,253;770,253" d="M 726 253 L 770 253" class="a-default" data-animate="edge" style="--step: 2;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="select" data-edge-to="cte" data-edge-key="3" data-edge-id="e2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="412,120;444,120" d="M 412 120 L 444 120" class="a-default" data-animate="edge" style="--step: 3;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cte" data-edge-to="allow" data-edge-key="4" data-edge-id="e3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="600,120;632,120" d="M 600 120 L 632 120" class="a-default" data-animate="edge" style="--step: 4;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="allow" data-edge-to="funcs" data-edge-key="5" data-edge-id="e4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="728,120;760,120" d="M 728 120 L 760 120" class="a-default" data-animate="edge" style="--step: 5;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="funcs" data-edge-to="limit" data-edge-key="6" data-edge-id="e5" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="816,154;816,180;44,180;44,253;60,253" d="M 816 154 L 816 172 Q 816 180 808 180 L 52 180 Q 44 180 44 188 L 44 245 Q 44 253 52 253 L 60 253" class="a-default" data-animate="edge" style="--step: 6;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="limit" data-edge-to="plan" data-edge-key="7" data-edge-id="e6" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="152,253;196,253" d="M 152 253 L 196 253" class="a-default" data-animate="edge" style="--step: 7;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="plan" data-edge-to="cost" data-edge-key="8" data-edge-id="e7" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="288,253;320,253" d="M 288 253 L 320 253" class="a-default" data-animate="edge" style="--step: 8;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cost" data-edge-to="txn" data-edge-key="9" data-edge-id="e8" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="412,253;476,253" d="M 412 253 L 476 253" class="a-default" data-animate="edge" style="--step: 9;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="txn" data-edge-to="cap" data-edge-key="10" data-edge-id="e9" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="568,253;634,253" d="M 568 253 L 634 253" class="a-default" data-animate="edge" style="--step: 10;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
 
         <!-- Nodes -->
-        <g id="node-allow" data-node-id="allow" data-node-label="Table allowlist" tabindex="0" role="button" aria-label="Focus Table allowlist, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-tag="table_not_allowed" data-node-context="SQL guard → planner → read-only execution">
-          <title>Table allowlist · SQL guard → planner → read-only execution · table_not_allowed</title>
-          <rect x="150" y="656" width="96" height="68" rx="8" class="c-mask"/>
-          <rect x="150" y="656" width="96" height="68" rx="8" class="c-security" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(156 662) scale(0.6875)">
+        <g id="node-parse" data-node-id="parse" data-node-label="Parse" tabindex="0" role="button" aria-label="Focus Parse, Guard (pg_query_go AST)" aria-pressed="false" data-node-kind="security" data-node-tag="parse_error / empty_query" data-node-context="Guard (pg_query_go AST)">
+          <title>Parse · Guard (pg_query_go AST) · parse_error / empty_query</title>
+          <rect x="48" y="86" width="116" height="68" rx="8" class="c-mask"/>
+          <rect x="48" y="86" width="116" height="68" rx="8" class="c-security" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(54 92) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" x="198" y="688.7" class="t-primary" font-size="9.7" font-weight="600" text-anchor="middle">Table allowlist</text>
-        <text x="198" y="712" class="t-security" font-size="7" text-anchor="middle">table_not_allowed</text>
+          <text data-node-label="" x="105.5" y="107" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Parse</text>
+        <text x="106" y="142" class="t-security" font-size="7" text-anchor="middle">parse_error / empty_query</text>
         </g>
 
-        <g id="node-cost" data-node-id="cost" data-node-label="Cost gate" tabindex="0" role="button" aria-label="Focus Cost gate, &gt; QUERYLENS_MAX_COST, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-sublabel="&gt; QUERYLENS_MAX_COST" data-node-tag="cost_too_high" data-node-context="SQL guard → planner → read-only execution">
-          <title>Cost gate · &gt; QUERYLENS_MAX_COST · SQL guard → planner → read-only execution · cost_too_high</title>
-          <rect x="152" y="1034" width="92" height="68" rx="8" class="c-mask"/>
-          <rect x="152" y="1034" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-10;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(158 1040) scale(0.6875)">
+        <g id="node-single" data-node-id="single" data-node-label="One statement" tabindex="0" role="button" aria-label="Focus One statement, Guard (pg_query_go AST)" aria-pressed="false" data-node-kind="security" data-node-tag="multiple_statements" data-node-context="Guard (pg_query_go AST)">
+          <title>One statement · Guard (pg_query_go AST) · multiple_statements</title>
+          <rect x="196" y="86" width="92" height="68" rx="8" class="c-mask"/>
+          <rect x="196" y="86" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(202 92) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" x="198" y="1068.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Cost gate</text>
-          <text x="198" y="1081.9" class="t-muted" font-size="7" text-anchor="middle">&gt; QUERYLENS_MAX_COST</text>
-        <text x="198" y="1094.4" class="t-security" font-size="7" text-anchor="middle">cost_too_high</text>
+          <text data-node-label="" x="242" y="119.9" class="t-primary" font-size="10.7" font-weight="600" text-anchor="middle">One statement</text>
+        <text x="242" y="142" class="t-security" font-size="7" text-anchor="middle">multiple_statements</text>
         </g>
 
-        <g id="node-cte" data-node-id="cte" data-node-label="No writing CTE" tabindex="0" role="button" aria-label="Focus No writing CTE, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-tag="data_modifying_cte" data-node-context="SQL guard → planner → read-only execution">
-          <title>No writing CTE · SQL guard → planner → read-only execution · data_modifying_cte</title>
-          <rect x="152" y="464" width="92" height="68" rx="8" class="c-mask"/>
-          <rect x="152" y="464" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 4; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(158 470) scale(0.6875)">
+        <g id="node-select" data-node-id="select" data-node-label="SELECT only" tabindex="0" role="button" aria-label="Focus SELECT only, Guard (pg_query_go AST)" aria-pressed="false" data-node-kind="security" data-node-tag="statement_not_allowed" data-node-context="Guard (pg_query_go AST)">
+          <title>SELECT only · Guard (pg_query_go AST) · statement_not_allowed</title>
+          <rect x="320" y="86" width="92" height="68" rx="8" class="c-mask"/>
+          <rect x="320" y="86" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(326 92) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" x="198" y="497" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">No writing CTE</text>
-        <text x="198" y="520" class="t-security" font-size="7" text-anchor="middle">data_modifying_cte</text>
+          <text data-node-label="" x="366" y="120.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SELECT only</text>
+        <text x="366" y="142" class="t-security" font-size="6.6" text-anchor="middle">statement_not_allowed</text>
         </g>
 
-        <g id="node-exec" data-node-id="exec" data-node-label="Execute" tabindex="0" role="button" aria-label="Focus Execute, READ ONLY, timeout, rollback, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="database" data-node-sublabel="READ ONLY, timeout, rollback" data-node-context="SQL guard → planner → read-only execution">
-          <title>Execute · READ ONLY, timeout, rollback · SQL guard → planner → read-only execution</title>
-          <rect x="126" y="1130" width="144" height="52" rx="8" class="c-mask"/>
-          <rect x="126" y="1130" width="144" height="52" rx="8" class="c-database" data-animate="node" style="--step: 11; --flow-node-name: archify-relay-node-11;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(132 1136) scale(0.6875)">
-            <ellipse cx="8" cy="4" rx="5" ry="2"/>
-            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
-          </g>
-          <text data-node-label="" x="198" y="1151" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Execute</text>
-          <text x="198" y="1168" class="t-muted" font-size="8" text-anchor="middle">READ ONLY, timeout, rollback</text>
-        </g>
-
-        <g id="node-funcs" data-node-id="funcs" data-node-label="Function denylist" tabindex="0" role="button" aria-label="Focus Function denylist, pg_sleep, dblink..., SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-sublabel="pg_sleep, dblink..." data-node-tag="function_not_allowed" data-node-context="SQL guard → planner → read-only execution">
-          <title>Function denylist · pg_sleep, dblink... · SQL guard → planner → read-only execution · function_not_allowed</title>
-          <rect x="142" y="752" width="112" height="68" rx="8" class="c-mask"/>
-          <rect x="142" y="752" width="112" height="68" rx="8" class="c-security" data-animate="node" style="--step: 7; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(148 758) scale(0.6875)">
+        <g id="node-cte" data-node-id="cte" data-node-label="No DML CTE, no lock" tabindex="0" role="button" aria-label="Focus No DML CTE, no lock, Guard (pg_query_go AST)" aria-pressed="false" data-node-kind="security" data-node-tag="data_modifying_cte / locking_clause" data-node-context="Guard (pg_query_go AST)">
+          <title>No DML CTE, no lock · Guard (pg_query_go AST) · data_modifying_cte / locking_clause</title>
+          <rect x="444" y="86" width="156" height="68" rx="8" class="c-mask"/>
+          <rect x="444" y="86" width="156" height="68" rx="8" class="c-security" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(450 92) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" x="198" y="785.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">Function denylist</text>
-          <text x="198" y="799.9" class="t-muted" font-size="8" text-anchor="middle">pg_sleep, dblink...</text>
-        <text x="198" y="812.7" class="t-security" font-size="7" text-anchor="middle">function_not_allowed</text>
+          <text data-node-label="" x="522" y="120.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">No DML CTE, no lock</text>
+        <text x="522" y="142" class="t-security" font-size="7" text-anchor="middle">data_modifying_cte / locking_clause</text>
         </g>
 
-        <g id="node-input" data-node-id="input" data-node-label="SQL in" tabindex="0" role="button" aria-label="Focus SQL in, model or client, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="external" data-node-sublabel="model or client" data-node-context="SQL guard → planner → read-only execution">
-          <title>SQL in · model or client · SQL guard → planner → read-only execution</title>
-          <rect x="152" y="86" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="152" y="86" width="92" height="52" rx="8" class="c-external" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(158 92) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+        <g id="node-allow" data-node-id="allow" data-node-label="Table allowlist" tabindex="0" role="button" aria-label="Focus Table allowlist, Guard (pg_query_go AST)" aria-pressed="false" data-node-kind="security" data-node-tag="table_not_allowed" data-node-context="Guard (pg_query_go AST)">
+          <title>Table allowlist · Guard (pg_query_go AST) · table_not_allowed</title>
+          <rect x="632" y="86" width="96" height="68" rx="8" class="c-mask"/>
+          <rect x="632" y="86" width="96" height="68" rx="8" class="c-security" data-animate="node" style="--step: 4; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(638 92) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" x="198" y="107" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SQL in</text>
-          <text x="198" y="124" class="t-muted" font-size="8" text-anchor="middle">model or client</text>
+          <text data-node-label="" x="680" y="118.7" class="t-primary" font-size="9.7" font-weight="600" text-anchor="middle">Table allowlist</text>
+        <text x="680" y="142" class="t-security" font-size="7" text-anchor="middle">table_not_allowed</text>
         </g>
 
-        <g id="node-limit" data-node-id="limit" data-node-label="LIMIT clamp" tabindex="0" role="button" aria-label="Focus LIMIT clamp, add or lower to max_rows, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="backend" data-node-sublabel="add or lower to max_rows" data-node-context="SQL guard → planner → read-only execution">
-          <title>LIMIT clamp · add or lower to max_rows · SQL guard → planner → read-only execution</title>
-          <rect x="136" y="858" width="124" height="52" rx="8" class="c-mask"/>
-          <rect x="136" y="858" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 8; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(142 864) scale(0.6875)">
+        <g id="node-funcs" data-node-id="funcs" data-node-label="Blocked functions" tabindex="0" role="button" aria-label="Focus Blocked functions, pg_sleep, dblink..., Guard (pg_query_go AST)" aria-pressed="false" data-node-kind="security" data-node-sublabel="pg_sleep, dblink..." data-node-tag="function_not_allowed" data-node-context="Guard (pg_query_go AST)">
+          <title>Blocked functions · pg_sleep, dblink... · Guard (pg_query_go AST) · function_not_allowed</title>
+          <rect x="760" y="86" width="112" height="68" rx="8" class="c-mask"/>
+          <rect x="760" y="86" width="112" height="68" rx="8" class="c-security" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(766 92) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" x="816" y="119.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">Blocked functions</text>
+          <text x="816" y="133.9" class="t-muted" font-size="8" text-anchor="middle">pg_sleep, dblink...</text>
+        <text x="816" y="146.7" class="t-security" font-size="7" text-anchor="middle">function_not_allowed</text>
+        </g>
+
+        <g id="node-limit" data-node-id="limit" data-node-label="LIMIT clamp" tabindex="0" role="button" aria-label="Focus LIMIT clamp, ≤ max_rows, Rewrite, plan, execute" aria-pressed="false" data-node-kind="backend" data-node-sublabel="≤ max_rows" data-node-context="Rewrite, plan, execute">
+          <title>LIMIT clamp · ≤ max_rows · Rewrite, plan, execute</title>
+          <rect x="60" y="227" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="60" y="227" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(66 233) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="198" y="879" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">LIMIT clamp</text>
-          <text x="198" y="896" class="t-muted" font-size="8" text-anchor="middle">add or lower to max_rows</text>
+          <text data-node-label="" x="106" y="259" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">LIMIT clamp</text>
+          <text x="106" y="271.3" class="t-muted" font-size="8" text-anchor="middle">≤ max_rows</text>
         </g>
 
-        <g id="node-locking" data-node-id="locking" data-node-label="No FOR UPDATE" tabindex="0" role="button" aria-label="Focus No FOR UPDATE, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-tag="locking_clause" data-node-context="SQL guard → planner → read-only execution">
-          <title>No FOR UPDATE · SQL guard → planner → read-only execution · locking_clause</title>
-          <rect x="152" y="560" width="92" height="68" rx="8" class="c-mask"/>
-          <rect x="152" y="560" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(158 566) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
-          </g>
-          <text data-node-label="" x="198" y="593.9" class="t-primary" font-size="10.7" font-weight="600" text-anchor="middle">No FOR UPDATE</text>
-        <text x="198" y="616" class="t-security" font-size="7" text-anchor="middle">locking_clause</text>
-        </g>
-
-        <g id="node-parse" data-node-id="parse" data-node-label="Parse" tabindex="0" role="button" aria-label="Focus Parse, pg_query_go, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-sublabel="pg_query_go" data-node-tag="parse_error / empty_query" data-node-context="SQL guard → planner → read-only execution">
-          <title>Parse · pg_query_go · SQL guard → planner → read-only execution · parse_error / empty_query</title>
-          <rect x="140" y="166" width="116" height="68" rx="8" class="c-mask"/>
-          <rect x="140" y="166" width="116" height="68" rx="8" class="c-security" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(146 172) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
-          </g>
-          <text data-node-label="" x="197.5" y="187" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Parse</text>
-          <text x="198" y="204" class="t-muted" font-size="8" text-anchor="middle">pg_query_go</text>
-        <text x="198" y="222" class="t-security" font-size="7" text-anchor="middle">parse_error / empty_query</text>
-        </g>
-
-        <g id="node-plan" data-node-id="plan" data-node-label="EXPLAIN" tabindex="0" role="button" aria-label="Focus EXPLAIN, plan only, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="database" data-node-sublabel="plan only" data-node-tag="invalid_query" data-node-context="SQL guard → planner → read-only execution">
-          <title>EXPLAIN · plan only · SQL guard → planner → read-only execution · invalid_query</title>
-          <rect x="152" y="938" width="92" height="68" rx="8" class="c-mask"/>
-          <rect x="152" y="938" width="92" height="68" rx="8" class="c-database" data-animate="node" style="--step: 9; --flow-node-name: archify-relay-node-9;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(158 944) scale(0.6875)">
+        <g id="node-plan" data-node-id="plan" data-node-label="EXPLAIN" tabindex="0" role="button" aria-label="Focus EXPLAIN, plan only, no rows, Rewrite, plan, execute › Planner" aria-pressed="false" data-node-kind="database" data-node-sublabel="plan only, no rows" data-node-tag="invalid_query" data-node-context="Rewrite, plan, execute › Planner">
+          <title>EXPLAIN · plan only, no rows · Rewrite, plan, execute › Planner · invalid_query</title>
+          <rect x="196" y="219" width="92" height="68" rx="8" class="c-mask"/>
+          <rect x="196" y="219" width="92" height="68" rx="8" class="c-database" data-animate="node" style="--step: 7; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(202 225) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="198" y="972.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">EXPLAIN</text>
-          <text x="198" y="987.1" class="t-muted" font-size="8" text-anchor="middle">plan only</text>
-        <text x="198" y="999.9" class="t-database" font-size="7" text-anchor="middle">invalid_query</text>
+          <text data-node-label="" x="242" y="253.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">EXPLAIN</text>
+          <text x="242" y="267.8" class="t-muted" font-size="7.7" text-anchor="middle">plan only, no rows</text>
+        <text x="242" y="280.6" class="t-database" font-size="7" text-anchor="middle">invalid_query</text>
         </g>
 
-        <g id="node-select" data-node-id="select" data-node-label="SELECT only" tabindex="0" role="button" aria-label="Focus SELECT only, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-tag="statement_not_allowed" data-node-context="SQL guard → planner → read-only execution">
-          <title>SELECT only · SQL guard → planner → read-only execution · statement_not_allowed</title>
-          <rect x="152" y="358" width="92" height="68" rx="8" class="c-mask"/>
-          <rect x="152" y="358" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(158 364) scale(0.6875)">
+        <g id="node-cost" data-node-id="cost" data-node-label="Cost gate" tabindex="0" role="button" aria-label="Focus Cost gate, &gt; QUERYLENS_MAX_COST, Rewrite, plan, execute › Planner" aria-pressed="false" data-node-kind="security" data-node-sublabel="&gt; QUERYLENS_MAX_COST" data-node-tag="cost_too_high" data-node-context="Rewrite, plan, execute › Planner">
+          <title>Cost gate · &gt; QUERYLENS_MAX_COST · Rewrite, plan, execute › Planner · cost_too_high</title>
+          <rect x="320" y="219" width="92" height="68" rx="8" class="c-mask"/>
+          <rect x="320" y="219" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 8; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(326 225) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" x="198" y="392.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SELECT only</text>
-        <text x="198" y="414" class="t-security" font-size="6.6" text-anchor="middle">statement_not_allowed</text>
+          <text data-node-label="" x="366" y="253.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Cost gate</text>
+          <text x="366" y="266.9" class="t-muted" font-size="7" text-anchor="middle">&gt; QUERYLENS_MAX_COST</text>
+        <text x="366" y="279.4" class="t-security" font-size="7" text-anchor="middle">cost_too_high</text>
         </g>
 
-        <g id="node-single" data-node-id="single" data-node-label="One statement" tabindex="0" role="button" aria-label="Focus One statement, SQL guard → planner → read-only execution" aria-pressed="false" data-node-kind="security" data-node-tag="multiple_statements" data-node-context="SQL guard → planner → read-only execution">
-          <title>One statement · SQL guard → planner → read-only execution · multiple_statements</title>
-          <rect x="152" y="262" width="92" height="68" rx="8" class="c-mask"/>
-          <rect x="152" y="262" width="92" height="68" rx="8" class="c-security" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(158 268) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
+        <g id="node-txn" data-node-id="txn" data-node-label="READ ONLY txn" tabindex="0" role="button" aria-label="Focus READ ONLY txn, statement_timeout, Rewrite, plan, execute › Execution (read-only role)" aria-pressed="false" data-node-kind="database" data-node-sublabel="statement_timeout" data-node-context="Rewrite, plan, execute › Execution (read-only role)">
+          <title>READ ONLY txn · statement_timeout · Rewrite, plan, execute › Execution (read-only role)</title>
+          <rect x="476" y="227" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="476" y="227" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step: 9; --flow-node-name: archify-relay-node-9;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(482 233) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="198" y="295.9" class="t-primary" font-size="10.7" font-weight="600" text-anchor="middle">One statement</text>
-        <text x="198" y="318" class="t-security" font-size="7" text-anchor="middle">multiple_statements</text>
+          <text data-node-label="" x="522" y="258.7" class="t-primary" font-size="10.7" font-weight="600" text-anchor="middle">READ ONLY txn</text>
+          <text x="522" y="271" class="t-muted" font-size="8" text-anchor="middle">statement_timeout</text>
+        </g>
+
+        <g id="node-cap" data-node-id="cap" data-node-label="Row cap" tabindex="0" role="button" aria-label="Focus Row cap, max_rows, server-side, Rewrite, plan, execute › Execution (read-only role)" aria-pressed="false" data-node-kind="database" data-node-sublabel="max_rows, server-side" data-node-context="Rewrite, plan, execute › Execution (read-only role)">
+          <title>Row cap · max_rows, server-side · Rewrite, plan, execute › Execution (read-only role)</title>
+          <rect x="634" y="227" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="634" y="227" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-10;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(640 233) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="680" y="261.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Row cap</text>
+          <text x="680" y="274.5" class="t-muted" font-size="6.6" text-anchor="middle">max_rows, server-side</text>
+        </g>
+
+        <g id="node-rollback" data-node-id="rollback" data-node-label="Rollback" tabindex="0" role="button" aria-label="Focus Rollback, never commits, Rewrite, plan, execute › Execution (read-only role)" aria-pressed="false" data-node-kind="database" data-node-sublabel="never commits" data-node-context="Rewrite, plan, execute › Execution (read-only role)">
+          <title>Rollback · never commits · Rewrite, plan, execute › Execution (read-only role)</title>
+          <rect x="770" y="227" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="770" y="227" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step: 11; --flow-node-name: archify-relay-node-11;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(776 233) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="816" y="259" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Rollback</text>
+          <text x="816" y="271.3" class="t-muted" font-size="8" text-anchor="middle">never commits</text>
         </g>
 
         <!-- Edge labels -->
@@ -1246,17 +1251,11 @@ opened. The complete license is preserved in
 
 
 
-        <g data-edge-from="select" data-edge-to="cte" data-edge-label="walk AST" data-edge-key="5" data-edge-id="e4">
-          <rect x="173.8" y="435" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="198" y="445" class="t-muted" font-size="8" text-anchor="middle">walk AST</text>
-        </g>
 
 
 
-        <g data-edge-from="funcs" data-edge-to="limit" data-edge-label="accepted" data-edge-key="9" data-edge-id="e8">
-          <rect x="173.8" y="829" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="198" y="839" class="t-muted" font-size="8" text-anchor="middle">accepted</text>
-        </g>
+
+
 
 
         <!-- Legend -->

@@ -179,7 +179,7 @@ Each column is also embedded on its own, with its comment and its table's commen
 
 Every SQL string from `generate_sql`, `validate_sql`, `explain_query` and `run_query` passes through the guard (`adapters/outbound/pgquery`) in this order. Any failure rejects the query with a structured reason.
 
-<img src="docs/img/safety-pipeline.svg" align="right" width="300" alt="SQL safety pipeline: each check and its reject code">
+![SQL safety pipeline: each check and its reject code](docs/img/safety-pipeline.svg)
 
 | # | Check | How |
 |---|---|---|
@@ -208,8 +208,6 @@ Then execution:
 - Always rolled back, never committed
 
 The validator is the first line, the role and read-only transaction are the second. Either alone should be sufficient. Both are there because the first one is code we wrote.
-
-<br clear="right">
 
 ---
 
