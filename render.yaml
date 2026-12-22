@@ -14,8 +14,14 @@ services:
         value: http
       - key: QUERYLENS_HTTP_ADDR
         value: 0.0.0.0:8080
-      # Render terminates TLS in a proxy that appends the client IP to X-Forwarded-For.
+      # Render sits behind Cloudflare, so X-Forwarded-For holds the client followed by Cloudflare and Render hops,
+      # and client-supplied entries stay on the left. Take the client IP from CF-Connecting-IP, which Cloudflare
+      # overwrites at its edge. Confirm it arrives on the first deploy: without it the limit falls back to the proxy socket address, shared by all visitors.
       - key: QUERYLENS_TRUST_PROXY
+        value: "true"
+      - key: QUERYLENS_CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: QUERYLENS_PLAYGROUND
         value: "true"
 
       # Neon: owner role for the querylens schema, read-only role for queries. Use the direct (non-pooler) host.
