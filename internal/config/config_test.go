@@ -25,7 +25,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.MaxRows != 200 || c.EmbedDim != 1536 || c.StatementTimeout != 5*time.Second {
+	if c.MaxRows != 200 || c.EmbedDim != 1536 || c.StatementTimeout != 5*time.Second || c.AuditRetention != 7*24*time.Hour {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 	if len(c.AllowedTables) != 1 || c.AllowedTables[0] != "public.*" {
@@ -178,5 +178,21 @@ func TestHTTPRefusesPublicBindWithoutKeys(t *testing.T) {
 	t.Setenv("QUERYLENS_API_KEYS", "key-one-0123456789abcdef")
 	if _, err := Load(); err != nil {
 		t.Fatalf("public bind with keys refused: %v", err)
+	}
+}
+
+func TestAuditRetention(t *testing.T) {
+	clearEnv(t)
+	t.Setenv("QUERYLENS_META_DSN", "x")
+	t.Setenv("QUERYLENS_DATA_DSN", "x")
+	t.Setenv("QUERYLENS_AUDIT_RETENTION", "0")
+	if c, err := Load(); err != nil || c.AuditRetention != 0 {
+		t.Fatalf("zero retention: %v %v", c.AuditRetention, err)
+	}
+	for _, bad := range []string{"-1h", "week"} {
+		t.Setenv("QUERYLENS_AUDIT_RETENTION", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "QUERYLENS_AUDIT_RETENTION") {
+			t.Fatalf("%q accepted: %v", bad, err)
+		}
 	}
 }

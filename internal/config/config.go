@@ -18,7 +18,9 @@ type Config struct {
 	MaxRows          int
 	MaxCost          float64
 	StatementTimeout time.Duration
-	MinScore         float64
+	// AuditRetention is how long query_audit rows are kept by the server; 0 keeps them forever.
+	AuditRetention time.Duration
+	MinScore       float64
 
 	EmbedProvider string
 	EmbedModel    string
@@ -80,6 +82,9 @@ func Load() (Config, error) {
 	}
 	if c.MaxCost, err = strconv.ParseFloat(getenv("QUERYLENS_MAX_COST", "100000"), 64); err != nil || c.MaxCost <= 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_MAX_COST must be a positive number"))
+	}
+	if c.AuditRetention, err = time.ParseDuration(getenv("QUERYLENS_AUDIT_RETENTION", "168h")); err != nil || c.AuditRetention < 0 {
+		errs = append(errs, fmt.Errorf("QUERYLENS_AUDIT_RETENTION must be a duration such as 168h, or 0 to keep audit rows forever"))
 	}
 	if c.StatementTimeout, err = time.ParseDuration(getenv("QUERYLENS_STATEMENT_TIMEOUT", "5s")); err != nil || c.StatementTimeout <= 0 {
 		errs = append(errs, fmt.Errorf("QUERYLENS_STATEMENT_TIMEOUT must be a positive duration"))
