@@ -22,7 +22,7 @@ func newHTTPServer(cfg config.Config, server *sdk.Server) *http.Server {
 		mcpHandler = httpguard.RateLimit(perKey, func(r *http.Request) string { return httpguard.KeyID(r.Context()) }, mcpHandler)
 		mcpHandler = httpguard.RequireKey(keys, mcpHandler)
 		// Limiting by IP before the key check also slows down key guessing.
-		mcpHandler = httpguard.RateLimit(perIP, func(r *http.Request) string { return httpguard.ClientIP(r, cfg.TrustProxy) }, mcpHandler)
+		mcpHandler = httpguard.RateLimit(perIP, func(r *http.Request) string { return httpguard.RateKey(httpguard.ClientIP(r, proxyTrust(cfg))) }, mcpHandler)
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/mcp", httpguard.LimitBody(maxBodyBytes, mcpHandler))
@@ -38,4 +38,8 @@ func newHTTPServer(cfg config.Config, server *sdk.Server) *http.Server {
 		WriteTimeout: 3 * time.Minute,
 		IdleTimeout:  2 * time.Minute,
 	}
+}
+
+func proxyTrust(cfg config.Config) httpguard.ProxyTrust {
+	return httpguard.ProxyTrust{Enabled: cfg.TrustProxy, Header: cfg.ClientIPHeader, Hops: cfg.TrustedHops}
 }
