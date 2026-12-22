@@ -434,7 +434,7 @@ All config is environment variables. `.env.example` lists them.
 | `QUERYLENS_TRUSTED_HOPS` | `1` | With `QUERYLENS_TRUST_PROXY` and no client IP header: how many proxies append to `X-Forwarded-For`; the client is that many entries from the right |
 | `QUERYLENS_RATE_LIMIT_PER_MIN` | `30` | Requests per minute per API key and per client IP, when keys are set |
 | `QUERYLENS_RATE_LIMIT_BURST` | `10` | Burst allowance for the same limits |
-| `QUERYLENS_PLAYGROUND` | `true` | Serve the public web playground at `/` on the HTTP transport. Its API at `/api/` is anonymous and always rate limited per client IP |
+| `QUERYLENS_PLAYGROUND` | `false` | Serve the public web playground at `/` on the HTTP transport. Off by default because its API at `/api/` is anonymous (always rate limited per client IP); turn it on only for a public demo |
 | `QUERYLENS_GENERATE_DAILY_CAP` | `200` | `generate_sql` calls per UTC day on the HTTP transport, to protect a free LLM quota. Best effort: it is kept in process memory, so it resets on restart or a free-tier wake, and one call can make several LLM requests when generation retries. `0` means unlimited |
 
 `QUERYLENS_EMBED_DIM` is fixed at migration time because a `vector(n)` column has a fixed size. Changing the embedding model means `DROP SCHEMA querylens CASCADE` and re-indexing; querylens refuses to start with a mismatched model or dimension.
@@ -466,7 +466,7 @@ cp .env.example .env            # fill in API keys
 make up                         # postgres + pgvector, seeded sample data, read-only role
 make migrate                    # create the querylens schema (the server also does this on start)
 make index                      # embed schema + sync ./docs
-make run                        # MCP server on stdio; make run-http for streamable HTTP
+make run                        # MCP server on stdio; make run-http for streamable HTTP (QUERYLENS_PLAYGROUND=true make run-http adds the web playground)
 ```
 
 Fully free and local, no API keys (Ollama for both embeddings and SQL generation):
