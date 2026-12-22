@@ -570,10 +570,10 @@ Use an embedding model that supports reduced output dimensions (querylens sends 
 ### 2. Neon database
 
 1. Create a Neon project. Use the **direct** connection string (host without `-pooler`) everywhere below.
-2. Load the sample dataset and create the read-only role. `seed` refuses to touch a database that already has the sample tables unless you pass `--force`:
+2. Load the sample dataset and create the read-only role. `seed` refuses to touch a database that already has the sample tables unless you pass `--force`. The password goes into a connection URL, so it must be URL-safe: hex is, base64 is not (`/` and `+` break the DSN):
 
 ```bash
-export QUERYLENS_RO_PASSWORD="$(openssl rand -base64 24)"   # keep it, you need it for the data DSN
+export QUERYLENS_RO_PASSWORD="$(openssl rand -hex 24)"   # keep it, you need it for the data DSN
 go run ./cmd/querylens-index seed --dsn "postgresql://<owner>:<password>@<host>/<db>?sslmode=require"
 ```
 
@@ -587,7 +587,7 @@ docker run --rm -e QUERYLENS_RO_PASSWORD --entrypoint /app/querylens-index query
 
 ```bash
 export QUERYLENS_META_DSN="postgresql://<owner>:<password>@<host>/<db>?sslmode=require"
-export QUERYLENS_DATA_DSN="postgresql://querylens_ro:$QUERYLENS_RO_PASSWORD@<host>/<db>?sslmode=require"
+export QUERYLENS_DATA_DSN="postgresql://querylens_ro:${QUERYLENS_RO_PASSWORD}@<host>/<db>?sslmode=require"   # trufflehog:ignore (placeholder)
 export QUERYLENS_EMBED_PROVIDER=openai
 export QUERYLENS_EMBED_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 export QUERYLENS_EMBED_MODEL=<embedding model>  QUERYLENS_EMBED_DIM=768  QUERYLENS_EMBED_API_KEY=$GEMINI_KEY
@@ -610,7 +610,7 @@ go run ./cmd/querylens-index all
 
 3. Deploy. `GET /healthz` returns `ok` when the service is up; the playground is at the service URL.
 
-The blueprint already sets HTTP transport on `0.0.0.0:8080`, proxy-aware rate limits and a daily `generate_sql` cap of 200 to stay inside a free quota. The service refuses to start on a public address without `QUERYLENS_API_KEYS`.
+The blueprint already sets HTTP transport on `0.0.0.0:8080`, turns the playground on, takes the client IP for rate limits from `CF-Connecting-IP` (Render sits behind Cloudflare, so the right-most `X-Forwarded-For` entry is a shared proxy address, not the visitor), and caps `generate_sql` at 200 calls a day. That cap is a guard, not a guarantee of staying within a free quota: it lives in process memory, so it resets whenever the service restarts or wakes from sleep, and one call can make more than one LLM request when generation retries. Check your provider's current limits. The service refuses to start on a public address without `QUERYLENS_API_KEYS`.
 
 ### 4. Connect Claude Code to the hosted server
 
